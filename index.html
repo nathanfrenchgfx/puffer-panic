@@ -53,6 +53,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #msg{min-height:58px;padding:8px 18px;text-align:center;font-size:18px;line-height:1.25;display:flex;align-items:center;justify-content:center;text-wrap:balance}
 #bar{min-height:156px;margin:0 10px;padding:10px 12px;border-radius:18px;background:#06303acc;display:grid;gap:8px;align-content:center;justify-items:center;text-align:center;font-size:16px;position:relative;overflow:hidden}
 #bar .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#bar .row{align-items:center}.tag{font-size:15px;border-radius:9px;padding:4px 10px;background:#8fe0a8;color:#08301a}.tag.end{background:#ff9a80;color:#3a0d04}
 #bar .t{font-size:20px;color:var(--sun)}
 .time{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--coral);transform-origin:left;animation:tm linear forwards}
 @keyframes tm{to{transform:scaleX(0)}}
@@ -2648,7 +2649,7 @@ const SFX={tap:()=>beep(520,640,.06),play:()=>beep(260,520,.14),draw:()=>beep(70
 addEventListener('pointerdown',()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}},true);
 
 // ---------- Screen ----------
-let g,run=0,rivals=2,mode='solo',fast=false,sel=[],myTurn=null,fresh=null,info=null,blockTap=null,paused=null,resume;
+let g,run=0,rivals=2,mode='solo',fast=false,sel=[],myTurn=null,fresh=null,info=null,blockTap=null,still=false,paused=null,resume;
 const nm=p=>p.i?p.n:'You',v=(p,a,b)=>p.i?b:a;
 const say=s=>{$('msg').textContent=s};
 // every wait checks that this game is still the current one, and holds while the card guide is open
@@ -2656,6 +2657,7 @@ async function wait(ms){const r=run;await new Promise(f=>setTimeout(f,fast?ms*.3
 function show(h){sheet.innerHTML=`<div>${h}</div>`;sheet.hidden=false;sheet.scrollTop=0}
 const ask=h=>new Promise(r=>{show(h);sheet.onclick=e=>{const b=e.target.closest('[data-v]');if(b){SFX.tap();sheet.hidden=true;sheet.onclick=null;r(b.dataset.v)}}});
 const about=t=>C[t].d||TREASURE;
+const ENDS=['wave','aim','dive','duel'];
 const COMBO={pair:['Matching pair','Steal a card from a rival’s hand without seeing it.','Steal'],three:['Three of a kind','Name a card. If your rival has it, it’s yours.','Name a card']};
 const blurb=(k,t)=>COMBO[k]||[C[C[k]?k:t].n,about(C[k]?k:t)];
 // Any sheet that shows cards: tapping one says what it does. With pick, a card must be chosen before the button appears.
@@ -2701,12 +2703,12 @@ function panel(){
  let t='',d='',btn='';
  if(!ts.length&&g.wait!=null&&!myTurn){const w=g.players[g.wait];t=`Waiting for ${w.n}`;btn='<button class="alt" data-a="cover">Let the computer play</button>'}
  else if(!ts.length){
-  if(myTurn){t=g.owed>1?`Your turn. ${g.owed} to take.`:'Your turn';d='Play as many cards as you like. Drawing ends it.';btn='<button class="red" data-a="draw">Draw a card</button>'}
+  if(myTurn){t=still?'Still your turn':g.owed>1?`Your turn. ${g.owed} to take.`:'Your turn';d=still?'Play another card, or draw to finish.':'Play cards one at a time, as many as you like. Draw to finish.';btn='<button class="red" data-a="draw">Draw a card</button>'}
   else if(info)[t,d]=info;
   else d=g.players[0].alive?'Tap a card to see what it does.':'Watching the finish';
  }else{
   if(COMBO[k])[t,d]=COMBO[k];else if(new Set(ts).size===1){t=C[ts[0]].n;d=about(ts[0]);if(ts[0]==='duel'&&!g.mat)d+=' Not yet: someone is holding the Sea Angel.'}
-  if(myTurn&&k)btn=`<button data-a="play">${COMBO[k]?.[2]||(k==='angel'?'Play it as':'Play it')}</button>`;
+  if(myTurn&&k)btn=`<button data-a="play">${COMBO[k]?.[2]||(k==='angel'?'Play it as':'Play it')}</button>`+(k==='angel'?'':ENDS.includes(k)?'<span class="tag end">Ends your turn</span>':'<span class="tag">You keep going</span>');
  }
  if(!btn&&g.wait!=null&&!myTurn)btn='<button class="alt" data-a="cover">Let the computer play</button>';
  b.innerHTML=(t?`<div class="t">${t}</div>`:'')+(d?`<div>${d}</div>`:'')+(btn?`<div class="row">${btn}</div>`:'');
@@ -2767,8 +2769,8 @@ function fly(from,to,html,big){
  e.animate([{transform:p(a)+' scale(.5)'},{transform:p(b)+` scale(${big||.6})`}],{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?1:330,easing:'cubic-bezier(.3,.8,.4,1)'}).onfinish=()=>e.remove();
 }
 const UI={
- async turn(p){if(!p.i)info=null;paint();panel();if(p.i===0)say(g.owed>1?`Your turn, ${g.owed} to take.`:'Your turn.')},
- async played(a){SFX.play();info=blurb(a.k,a.cards[0].t);fly(seat(a.p),a.cards[0].t==='angel'?$('mat'):$('disc'),card(a.cards[0].t),1.2);say(describe(a));await wait(300);paint();panel();await wait(500)},
+ async turn(p){if(!p.i)info=null;else still=false;paint();panel();if(p.i===0)say(still?'':g.owed>1?`Your turn, ${g.owed} to take.`:'Your turn.')},
+ async played(a){still=!a.p.i;SFX.play();info=blurb(a.k,a.cards[0].t);fly(seat(a.p),a.cards[0].t==='angel'?$('mat'):$('disc'),card(a.cards[0].t),1.2);say(describe(a));await wait(300);paint();panel();await wait(500)},
  async noped(w,a,off,c){info=blurb('','nope');panel();SFX.nope();fly(seat(w),$('disc'),card('nope'),1.3);say(`${nm(w)} say${w.i?'s':''} Nuh-uh! ${off?'Blocked.':'It’s back on.'}`);await wait(300);paint();$('table').classList.add('shake');await wait(1200);$('table').classList.remove('shake')},
  async cancelled(a){say(`${blurb(a.k,a.cards[0].t)[0]} does nothing.`);await wait(900)},
  async waved(p,q,t){paint();panel();say(`${nm(q)} must take ${t} turns.`);await wait(1300)},
@@ -2791,7 +2793,7 @@ const UI={
   fly(seat(q),seat(p),mine||a.k==='three'?card(c.t):c.t==='angel'?goldBack:back(''));if(!p.i)fresh=c.id;if(mine||a.k==='three')info=blurb('',c.t);paint();panel();
   const what=mine||a.k==='three'||c.t==='angel'?C[c.t].n:'a card';
   say(a.k==='gift'?`${nm(q)} give${q.i?'s':''} ${p.i?p.n:'you'} ${what}.`:`${nm(p)} take${p.i?'s':''} ${what} from ${q.i?q.n:'you'}.`);await wait(1500)},
- async drew(p,c){SFX.draw();fly($('deck'),seat(p),p.i?back(''):card(c.t));if(!p.i){fresh=c.id;info=blurb('',c.t)}await wait(260);paint();panel();say(p.i?`${p.n} draws. Safe.`:`You drew ${C[c.t].n}. Safe!`);await wait(p.i?650:1900)},
+ async drew(p,c){still=false;SFX.draw();fly($('deck'),seat(p),p.i?back(''):card(c.t));if(!p.i){fresh=c.id;info=blurb('',c.t)}await wait(260);paint();panel();say(p.i?`${p.n} draws. Safe.`:`You drew ${C[c.t].n}. Safe!`);await wait(p.i?650:1900)},
  async puffer(p){info=blurb('','puff');SFX.scare();paint();panel();say(`${nm(p)} drew a Puffer!`);$('app').classList.add('shake');
   if(p.i){fly($('deck'),seat(p),card('puff'),1);await wait(1400)}
   else if(p.hand.some(c=>c.t==='calm'||c.t==='angel')){const u=C[p.hand.some(c=>c.t==='calm')?'calm':'angel'].n;await ask(`<h2>You drew a Puffer!</h2>${card('puff','big')}<div style="font-size:18px">Pop and you are out, unless you use your ${u}. It calms the Puffer, then you hide it back in the deck.</div><button data-v="1">Use ${u}</button>`)}
@@ -3076,7 +3078,7 @@ async function learn(){
  await next('Bubble Bath is your one lifesaver. Everyone starts with one, so look after it.');
  // 3. not drawing
  deal('wave','calm');
- let c=await play('wave','Your other cards help you avoid drawing. Tap Big Wave.','Big Wave means you don’t draw, and the next player takes 2 turns.');
+ let c=await play('wave','Your other cards help you avoid drawing. Tap Big Wave.','Big Wave ends your turn with no draw, and the next player takes 2 turns.');
  fly($('hand'),$('disc'),card('wave'),1.2);g.cur=1;g.owed=2;await UI.waved(me,otis,2);
  await next('You skipped the danger, and Otis has to draw twice. That’s the trick of the game.');
  // 4. stealing
@@ -3085,7 +3087,7 @@ async function learn(){
  sel=me.hand.filter(k=>k.t==='star');hand();await next('Both Starfish are picked. Use them to steal a card from Otis.','Steal');
  me.hand=me.hand.filter(k=>k.t!=='star');g.discard.push(mk('star'),mk('star'));sel=[];paint();tell('Pick any card. You can’t see what it is.');
  await You.pluck(otis,Array(6).fill(false));otis.hand.pop();c=mk('calm');me.hand.push(c);await UI.moved({p:me,k:'pair'},otis,c);
- await next('You stole his Bubble Bath. Now he has nothing to save him.');
+ await next('You stole his Bubble Bath, and it’s still your turn. You could play another card now, or draw to finish.');
  // 5. blocking
  deal('nope','calm');g.cur=1;paint();
  fly(seat(otis),$('disc'),card('gift'),1.2);g.discard.push(mk('gift'));await wait(350);paint();say('Otis plays Pretty Please on you.');
