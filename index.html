@@ -40,6 +40,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #deck .u1{transform:translate(5px,6px);filter:brightness(.72)}#deck .u2{transform:translate(2.5px,3px);filter:brightness(.86)}
 .can #deck .top{animation:glow 1.4s infinite}
 @keyframes glow{50%{box-shadow:0 0 0 7px #ffcb3d99}}
+.back.gold{background:#f2c230}.fly .back,.slot .back{border-radius:13px;border-width:4px}.card .back{border:0;border-radius:0}.card .back svg{height:100%}
+#mat{position:absolute;left:calc(100% + 12px);top:4px;display:grid;gap:8px;background:none;box-shadow:none;padding:0;min-height:0}#mat span{width:52px;height:52px;border-radius:50%;border:3px solid var(--foam);overflow:hidden;display:block}#mat svg{width:100%;height:100%;display:block}#mat .gone{background:none!important;border:3px dashed #ffffff55}#mat .gone svg{display:none}
+.rv .halo{position:absolute;left:0;top:28px;width:30px;height:30px;border-radius:50%;border:2px solid var(--foam);background:#ffe88f;overflow:hidden}.rv .halo svg{width:100%;height:100%;background:none;box-shadow:none!important}
+.face{display:flex;gap:26px;justify-content:center;align-items:end}.slot{display:grid;justify-items:center;gap:8px;font-size:17px;width:124px}.slot>svg{width:58px;height:58px;border-radius:50%;background:#0d6a7a}.slot .two{position:relative;width:112px;height:160px;--cw:112px;--ch:160px;transition:transform .5s}.slot .two .card{position:absolute;inset:0;animation:pop .45s}
 .cap{position:absolute;top:calc(100% + 9px);left:-26px;right:-26px;text-align:center;font-size:14px;color:var(--foam)}
 #known{position:absolute;left:-24px;top:6px;display:grid;gap:4px;z-index:2}
 #known span{width:36px;height:36px;border-radius:9px;border:2px solid var(--foam);display:block;overflow:hidden}
@@ -72,7 +76,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <g fill="none" stroke="#5fb3b8" stroke-width="2" opacity=".6"><circle cx="60" cy="300" r="7"/><circle cx="76" cy="276" r="4"/><circle cx="345" cy="390" r="9"/><circle cx="330" cy="362" r="4"/><circle cx="352" cy="340" r="3"/></g></svg>
 <main id="app">
 <div id="top"><div id="rivals"></div><button id="help" class="alt" aria-label="Card guide">?</button></div>
-<div id="table"><div class="pile"><button id="deck" class="pile" aria-label="Draw a card"></button><div id="known"></div><div class="cap" id="dcap"></div></div><div class="pile" id="disc" role="button" tabindex="0" aria-label="Look through the discard pile"></div></div>
+<div id="table"><div class="pile"><button id="deck" class="pile" aria-label="Draw a card"></button><div id="known"></div><div class="cap" id="dcap"></div></div><div class="pile"><div class="pile" id="disc" role="button" tabindex="0" aria-label="Look through the discard pile"></div><button id="mat" aria-label="Good and evil"></button></div></div>
 <div id="msg" aria-live="polite"></div>
 <div id="bar"></div>
 <div id="hand"></div>
@@ -2430,26 +2434,34 @@ var qrcode = function() {
 // ---------- Card data: name, copies, colour, what it does ----------
 const C={
  puff:{n:'Puffer',c:'#ff8f5a',d:'Draw this and you pop. You are out unless you have a Bubble Bath.'},
- calm:{n:'Bubble Bath',c:'#8fe0d2',d:'Your lifesaver. Calms a Puffer when you draw one, then you hide it back in the deck.'},
+ devil:{n:'Sea Devil',c:'#e8637a',d:'Pure evil. End a Showdown holding it and you pop, unless you use a Bubble Bath. Then it goes back on the table.'},
+ angel:{n:'Sea Angel',c:'#ffe88f',d:'Pure good. Win it in a Showdown, then play it as any card except Nuh-uh. It can even save you like a Bubble Bath. Rivals can steal it.'},
+ calm:{n:'Bubble Bath',c:'#8fe0d2',d:'Your lifesaver. Saves you from a Puffer, then you hide the Puffer back in the deck. Saves you from the Sea Devil too.'},
  nope:{k:5,n:'Nuh-uh!',c:'#ff7d74',d:'Cancels what someone just played, even another Nuh-uh. Works on anyone’s turn.'},
- wave:{k:4,n:'Big Wave',c:'#6fb8ff',d:'End your turn without drawing. The next player takes 2 turns. Waves stack.'},
- slip:{k:4,n:'Ink Out',c:'#b9a0f5',d:'End this turn without drawing. If you owe 2 turns, it covers just one.'},
+ duel:{k:3,n:'Showdown',c:'#c9a4f5',d:'Good against evil. You hide the Sea Angel and Sea Devil face down, one for you and one for a rival. They keep theirs or swap. Then you both flip. No draw.'},
+ wave:{k:2,n:'Big Wave',c:'#6fb8ff',d:'End your turn without drawing. The next player takes 2 turns. Attacks stack.'},
+ aim:{k:2,n:'Squirt',c:'#8fd4ff',d:'End your turn without drawing. You choose who takes 2 turns. Attacks stack.'},
+ dive:{k:2,n:'Deep Dive',c:'#7fb5a8',d:'Take the bottom card of the deck. Keep it, or put it on top for the next draw. Then your turn ends.'},
+ beam:{k:3,n:'Lighthouse',c:'#ffd45e',d:'Shows the next 3 cards in the deck to everyone.'},
  gift:{k:4,n:'Pretty Please',c:'#ffb3c7',d:'A rival gives you a card. They choose which one.'},
- swirl:{k:4,n:'Whirlpool',c:'#5fd0e0',d:'Shuffles the deck.'},
- peek:{k:5,n:'Periscope',c:'#ffd45e',d:'Secretly look at the next 3 cards in the deck.'},
- star:{k:4,n:'Starfish',c:'#f7c59a',t:1},shell:{k:4,n:'Seashell',c:'#f3d9e4',t:1},pearl:{k:4,n:'Pearl',c:'#b8d8e8',t:1},hook:{k:4,n:'Anchor',c:'#c8d3b0',t:1},jelly:{k:4,n:'Jelly',c:'#d5b8f0',t:1}
+ swirl:{k:2,n:'Whirlpool',c:'#5fd0e0',d:'Shuffles the deck.'},
+ bottle:{k:4,n:'Lucky Bottle',c:'#b5e0a0',t:1,d:'A wild treasure. It matches any other treasure to make a pair or three of a kind. Does nothing alone.'},
+ star:{k:4,n:'Starfish',c:'#f7c59a',t:1},shell:{k:4,n:'Seashell',c:'#f3d9e4',t:1},pearl:{k:4,n:'Pearl',c:'#b8d8e8',t:1},hook:{k:4,n:'Anchor',c:'#c8d3b0',t:1}
 };
-const ORDER=Object.keys(C),TREASURE='Does nothing alone. Two that match steal a random card. Three that match let you name one.';
-const ACTS=['wave','slip','gift','swirl','peek'];
+const ORDER=Object.keys(C),TREASURE='Does nothing alone. Two that match steal a card. Three that match let you name one.';
+const ACTS=['wave','aim','dive','beam','gift','swirl'];
+const NEEDS=['aim','gift','duel','pair','three'];
 const rnd=n=>Math.floor(Math.random()*n),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-// What a selection of cards would do, or null if it isn't a legal play
-function kind(ts,discardCount){
- const u=new Set(ts).size;
- if(ts.length===1)return ACTS.includes(ts[0])?ts[0]:null;
- if(ts.length===2&&u===1)return'pair';
- if(ts.length===3&&u===1)return'three';
- if(ts.length===5&&u===5&&discardCount)return'five';
- return null;
+// What a selection of cards would do, or null if it isn't a legal play.
+// mat: good and evil are both on the table. as: what a lone Sea Angel is played as.
+function kind(ts,mat,as){
+ if(ts.length===1){const t=ts[0];
+  if(t==='angel')return as===undefined?'angel':ACTS.includes(as)?as:null;
+  return t==='duel'?(mat?t:null):ACTS.includes(t)?t:null}
+ if(ts.length>3)return null;
+ const angel=ts.includes('angel'),wild=ts.includes('bottle'),real=[...new Set(ts.filter(t=>t!=='angel'&&t!=='bottle'))];
+ if(real.length>1||(wild&&real.length&&!C[real[0]].t)||(angel&&real[0]==='nope'))return null;
+ return ts.length===2?'pair':'three';
 }
 class Game{
  constructor(names,agents,ui){
@@ -2457,18 +2469,21 @@ class Game{
   this.deck=shuf(ORDER.flatMap(t=>Array.from({length:C[t].k||0},()=>mk(t))));
   this.players=names.map((n,i)=>({i,n,alive:true,known:[],hand:[...this.deck.splice(-7),mk('calm')]}));
   const n=names.length;
-  for(let i=0;i<(n===2?2:6-n);i++)this.deck.push(mk('calm'));
+  for(let i=0;i<Math.min(2,6-n);i++)this.deck.push(mk('calm'));
   for(let i=0;i<n-1;i++)this.deck.push(mk('puff'));
-  shuf(this.deck);this.discard=[];this.cur=0;this.owed=1;this.attacked=false;
+  shuf(this.deck);this.discard=[];this.cur=0;this.owed=1;this.attacked=false;this.mat=true;this.angelId=id;
  }
- save(){const{players,deck,discard,cur,owed,attacked}=this;return{players,deck,discard,cur,owed,attacked}}
+ save(){const{players,deck,discard,cur,owed,attacked,mat,angelId}=this;return{players,deck,discard,cur,owed,attacked,mat,angelId}}
  get live(){return this.players.filter(p=>p.alive)}
+ get holder(){return this.players.find(p=>p.hand.some(c=>c.t==='angel'))}
  after(i){do i=(i+1)%this.players.length;while(!this.players[i].alive);return this.players[i]}
  get puffs(){return this.deck.filter(c=>c.t==='puff').length}
  risk(p){const k=p.known[0];return k?+(k==='puff'):this.puffs/this.deck.length}
- take(p,cards){for(const c of cards)p.hand.splice(p.hand.indexOf(c),1)}
- pass(turns){this.cur=this.after(this.cur).i;this.owed=turns;this.attacked=turns>1}
+ // spend cards: the Sea Angel goes back to the table, everything else to the discard pile
+ spend(p,cards){for(const c of cards){p.hand.splice(p.hand.indexOf(c),1);if(c.t==='angel')this.mat=true;else this.discard.push(c)}}
+ pass(turns,to){this.cur=to??this.after(this.cur).i;this.owed=turns;this.attacked=turns>1}
  endOne(){if(--this.owed<=0)this.pass(1)}
+ async out(p){if(this.holder===p)this.mat=true;p.alive=false;p.hand=[];await this.ui.popped(p)}
  async run(){
   while(this.live.length>1){
    const p=this.players[this.cur];await this.ui.turn(p);
@@ -2481,9 +2496,9 @@ class Game{
   const c=this.deck.pop();for(const q of this.players)q.known.shift();
   if(c.t!=='puff'){p.hand.push(c);await this.ui.drew(p,c);this.endOne();return}
   await this.ui.puffer(p,c);
-  const s=p.hand.find(x=>x.t==='calm');
-  if(!s){p.alive=false;p.hand=[];await this.ui.popped(p);if(this.live.length>1)this.pass(1);return}
-  this.take(p,[s]);this.discard.push(s);await this.ui.saved(p,s);
+  const s=p.hand.find(x=>x.t==='calm')||p.hand.find(x=>x.t==='angel');
+  if(!s){await this.out(p);if(this.live.length>1)this.pass(1);return}
+  this.spend(p,[s]);await this.ui.saved(p,s);
   const depth=Math.max(0,Math.min(this.deck.length,await this.agents[p.i].place(this,p)));
   this.deck.splice(this.deck.length-depth,0,c);
   for(const q of this.players)q.known=[];
@@ -2491,10 +2506,9 @@ class Game{
   await this.ui.hid(p);this.endOne();
  }
  async play(p,m){
-  const k=kind(m.cards.map(c=>c.t),this.discard.length);
-  if(!k)throw Error('illegal play');
-  const old=[...this.discard];
-  this.take(p,m.cards);this.discard.push(...m.cards);
+  const k=kind(m.cards.map(c=>c.t),this.mat,m.as);
+  if(!k||k==='angel')throw Error('illegal play');
+  this.spend(p,m.cards);
   const a={p,k,cards:m.cards,to:m.to,want:m.want};
   await this.ui.played(a);
   let off=false,last=p;
@@ -2502,48 +2516,70 @@ class Game{
    const able=this.live.filter(q=>q!==last&&q.hand.some(c=>c.t==='nope'));
    const who=able.length?await this.ui.block(this,able,a,off,last):null;
    if(!who)break;
-   const c=who.hand.find(c=>c.t==='nope');this.take(who,[c]);this.discard.push(c);
+   const c=who.hand.find(c=>c.t==='nope');this.spend(who,[c]);
    off=!off;last=who;await this.ui.noped(who,a,off,c);
   }
   if(off){await this.ui.cancelled(a);return}
-  if(k==='wave'){const t=(this.attacked?this.owed:0)+2;this.pass(t);await this.ui.waved(p,this.players[this.cur],t)}
-  else if(k==='slip'){await this.ui.skipped(p,this.owed-1);this.endOne()}
+  if(k==='wave'||k==='aim'){const t=(this.attacked?this.owed:0)+2;this.pass(t,k==='aim'?a.to:undefined);await this.ui.waved(p,this.players[this.cur],t)}
   else if(k==='swirl'){shuf(this.deck);for(const q of this.players)q.known=[];await this.ui.shuffled(p)}
-  else if(k==='peek'){p.known=this.deck.slice(-3).reverse().map(c=>c.t);await this.ui.peeked(p,p.known)}
-  else if(k==='five'){const c=await this.agents[p.i].dig(this,p,old);this.discard.splice(this.discard.indexOf(c),1);p.hand.push(c);await this.ui.dug(p,c)}
+  else if(k==='beam'){const t=this.deck.slice(-3).reverse().map(c=>c.t);for(const q of this.live)q.known=[...t];await this.ui.beamed(p,t)}
+  else if(k==='dive')await this.dive(p);
+  else if(k==='duel')await this.duel(p,this.players[a.to]);
   else{
    const q=this.players[a.to];let c;
    if(k==='gift')c=q.hand.length&&await this.agents[q.i].give(this,q,p);
-   else if(k==='pair')c=q.hand[rnd(q.hand.length)];
+   else if(k==='pair')c=q.hand.length>1?await this.agents[p.i].pluck(this,p,q):q.hand[0];
    else c=q.hand.find(x=>x.t===a.want);
-   if(c){this.take(q,[c]);p.hand.push(c)}
+   if(c){q.hand.splice(q.hand.indexOf(c),1);p.hand.push(c)}
    await this.ui.moved(a,q,c||null);
   }
  }
+ async dive(p){
+  const c=this.deck.shift();for(const q of this.players)q.known.length=Math.min(q.known.length,this.deck.length);
+  const keep=await this.agents[p.i].bottom(this,p,c)==='keep'&&c.t!=='puff';
+  if(keep)p.hand.push(c);
+  else{this.deck.push(c);for(const q of this.players)q.known.unshift(q===p?c.t:null)}
+  await this.ui.dove(p,keep,c);this.endOne();
+ }
+ // Good against evil. p looks and places, q keeps or swaps without looking.
+ async duel(p,q){
+  this.mat=false;
+  let mine=await this.agents[p.i].hide(this,p,q)==='angel';
+  await this.ui.faceoff(p,q);
+  const swap=!!await this.agents[q.i].swap(this,q,p);if(swap)mine=!mine;
+  const good=mine?p:q,evil=mine?q:p;
+  good.hand.push({t:'angel',id:this.angelId});
+  await this.ui.flipped(p,q,mine,swap);
+  const s=evil.hand.find(c=>c.t==='calm');
+  if(s){this.spend(evil,[s]);await this.ui.saved(evil,s,true)}else await this.out(evil);
+  if(this.live.length<2)return;
+  if(p.alive)this.endOne();else this.pass(1);
+ }
 }
 // ---------- Rivals ----------
-const VAL={calm:100,nope:60,wave:55,slip:50,peek:40,swirl:35,gift:30};
-const worth=(p,c)=>VAL[c.t]||8+6*p.hand.filter(x=>x.t===c.t).length;
+const VAL={calm:100,angel:120,nope:60,wave:55,aim:56,dive:48,duel:45,beam:36,swirl:35,gift:30};
+const worth=(p,c)=>VAL[c.t]||(c.t==='bottle'?20:8)+6*p.hand.filter(x=>x.t===c.t).length;
 class Bot{
- constructor(){this.turnNo=0}
  async turn(g,p){
-  const has=t=>p.hand.find(c=>c.t===t),risk=g.risk(p),safe=!!has('calm'),fear=risk*(safe?1:1.9);
-  const play=(cards,x)=>({cards,...x});
-  const known=p.known[0]!==undefined&&p.known[0]!==null;
-  if(risk>.99){for(const t of ['wave','slip','swirl'])if(has(t))return play([has(t)])}
+  const has=t=>p.hand.find(c=>c.t===t),risk=g.risk(p),safe=!!(has('calm')||has('angel')),fear=risk*(safe?1:1.9);
+  const live=g.live.filter(q=>q!==p),foes=live.filter(q=>q.hand.length),big=l=>[...l].sort((a,b)=>b.hand.length-a.hand.length)[Math.random()<.6?0:rnd(l.length)];
+  const play=(cards,x)=>({cards,...x}),known=p.known[0]!==undefined&&p.known[0]!==null;
+  // ways out of drawing, best first
+  const escape=()=>{for(const t of ['aim','wave','dive','duel'])if(has(t)&&(t!=='duel'||g.mat))return play([has(t)],{to:big(live).i})};
+  if(risk>.99){const e=escape();if(e)return e;if(has('swirl'))return play([has('swirl')]);if(has('angel'))return play([has('angel')],{as:'aim',to:big(live).i})}
   if(risk===0&&known&&Math.random()<.85)return{draw:1};
-  const foes=g.live.filter(q=>q!==p&&q.hand.length);
-  const mark=foes.length?[...foes].sort((a,b)=>b.hand.length-a.hand.length)[Math.random()<.6?0:rnd(foes.length)].i:null;
-  if(mark!==null){
-   const by={};for(const c of p.hand)if(C[c.t].t)(by[c.t]??=[]).push(c);
-   for(const l of Object.values(by)){
-    if(l.length>2&&Math.random()<.6)return play(l.slice(0,3),{to:mark,want:'calm'});
-    if(l.length>1&&Math.random()<(safe?.3:.7))return play(l.slice(0,2),{to:mark});
+  if(has('duel')&&g.mat&&Math.random()<(has('calm')?.55:.08))return play([has('duel')],{to:big(live).i});
+  if(foes.length){
+   const rich=g.holder&&g.holder!==p?g.holder:null,to=(rich||big(foes)).i,w=p.hand.filter(c=>c.t==='bottle');
+   const by={};for(const c of p.hand)if(C[c.t].t&&c.t!=='bottle')(by[c.t]??=[]).push(c);
+   for(const l of [...Object.values(by),[]]){const s=[...l,...w];
+    if(s.length>2&&Math.random()<.6)return play(s.slice(0,3),{to,want:rich?'angel':'calm'});
+    if(s.length>1&&Math.random()<(rich?.8:safe?.25:.65))return play(s.slice(0,2),{to});
    }
-   if(has('gift')&&Math.random()<(safe?.25:.7))return play([has('gift')],{to:mark});
+   if(has('gift')&&Math.random()<(safe?.25:.7))return play([has('gift')],{to:big(foes).i});
   }
-  if(!known&&fear>.12&&has('peek')&&Math.random()<.7)return play([has('peek')]);
-  if(fear>.3&&Math.random()<.7)for(const t of ['slip','wave'])if(has(t))return play([has(t)]);
+  if(!known&&fear>.12&&has('beam')&&Math.random()<.6)return play([has('beam')]);
+  if(fear>.3&&Math.random()<.7){const e=escape();if(e&&e.cards[0].t!=='duel')return e}
   return{draw:1};
  }
  async nope(g,p,a,off,last){
@@ -2554,7 +2590,10 @@ class Bot{
  }
  async give(g,p){return[...p.hand].sort((a,b)=>worth(p,a)-worth(p,b))[0]}
  async place(g,p){return Math.random()<.4&&g.owed<2?0:rnd(g.deck.length+1)}
- async dig(g,p,old){return[...old].sort((a,b)=>(VAL[b.t]||0)-(VAL[a.t]||0))[0]}
+ async pluck(g,p,q){return q.hand.find(c=>c.t==='angel')||q.hand[rnd(q.hand.length)]} // her card back gives her away
+ async bottom(g,p,c){return c.t==='puff'?'top':'keep'}
+ async hide(){return Math.random()<.55?'angel':'devil'}
+ async swap(){return Math.random()<.5}
 }
 /*END*/
 
@@ -2567,15 +2606,19 @@ const ART={
  calm:`<g fill="#fff"><circle cx="24" cy="58" r="12"/><circle cx="42" cy="52" r="13"/><circle cx="62" cy="53" r="14"/><circle cx="79" cy="59" r="11"/></g><circle cx="50" cy="44" r="20" fill="#ffcb3d"/><path d="M39 43q4 4 8 0M54 43q4 4 8 0M45 52q5 4 10 0" stroke="#0a2730" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M10 60h80q-2 30-24 30H34Q12 90 10 60z" fill="#fff6e2"/><path d="M10 60h80l-1 8H11z" fill="#ff6a4d"/><path d="M28 90l-5 8M72 90l5 8" stroke="#b98a10" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke="#fff" stroke-width="3"><circle cx="20" cy="28" r="7"/><circle cx="80" cy="22" r="9"/><circle cx="66" cy="10" r="4"/></g>`,
  nope:`<g stroke="#a3221c" stroke-width="6" stroke-linecap="round" fill="none"><path d="M24 70L8 80M26 78l-12 14M76 70l16 10M74 78l12 14"/><path d="M27 58Q10 50 34 34M73 58q17-8-7-24" stroke-width="8"/></g><ellipse cx="50" cy="69" rx="30" ry="20" fill="#d6332a"/><path d="M40 52V40M60 52V40" stroke="#d6332a" stroke-width="5"/>${eye(40,40,7)}${eye(60,40,7)}<path d="M32 30l14 5M68 30l-14 5" stroke="#0a2730" stroke-width="4" stroke-linecap="round"/><path d="M40 76q10-9 20 0" stroke="#0a2730" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#d6332a"><path d="M42 24a14 14 0 1 0-16 12l4-10z"/><path d="M58 24a14 14 0 1 1 16 12l-4-10z"/></g>`,
  wave:`<path d="M0 100V62Q14 14 56 14q34 2 36 34-10-16-24-10-16 8-8 26 10 16 40 14v22z" fill="#1766b8"/><path d="M0 100V74Q18 34 50 32q-16 22-4 42 14 18 54 14v12z" fill="#2f8ae0"/><path d="M12 48Q26 14 58 14q32 2 34 34-9-15-21-12-6-12-20-10T12 48z" fill="#fff"/><g fill="#fff"><circle cx="88" cy="58" r="4"/><circle cx="78" cy="50" r="3"/><circle cx="94" cy="70" r="3"/></g>`,
- slip:`<g fill="#3a2a66"><circle cx="24" cy="76" r="17"/><circle cx="46" cy="84" r="16"/><circle cx="14" cy="92" r="12"/><circle cx="64" cy="92" r="11"/></g><g transform="rotate(38 60 44)"><path d="M60 4q20 14 18 40H42Q40 18 60 4z" fill="#7a4fd0"/><path d="M42 34L30 46l14 2zM78 34l12 12-14 2z" fill="#5c36ad"/><g stroke="#7a4fd0" stroke-width="7" stroke-linecap="round" fill="none"><path d="M46 46q-4 14 2 26M56 46q-2 16 2 32M66 46q2 16-2 30M75 46q4 12-1 24"/></g>${eye(52,38,7,1)}${eye(68,38,7,1)}</g>`,
  gift:`<path d="M14 100Q12 34 50 28q38 6 36 72z" fill="#8a94a6"/><path d="M30 100q-2-34 20-36 22 2 20 36z" fill="#d9dfe8"/>${eye(35,50,11,1)}${eye(65,50,11,-1)}<circle cx="39" cy="47" r="3" fill="#fff"/><circle cx="61" cy="47" r="3" fill="#fff"/><ellipse cx="50" cy="62" rx="6" ry="4" fill="#0a2730"/><path d="M50 66v5M43 74q7-6 14 0" stroke="#0a2730" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 36l12-4M76 36l-12-4" stroke="#0a2730" stroke-width="3" stroke-linecap="round"/><path d="M36 96q0-14 14-10 14-4 14 10z" fill="#6c7689"/><path d="M50 20c-12-10-4-18 0-11 4-7 12 1 0 11z" fill="#e23b5e"/>`,
  swirl:`<ellipse cx="50" cy="52" rx="44" ry="36" fill="#1487a0"/><path d="${swirl()}" fill="none" stroke="#e8fbff" stroke-width="5.5" stroke-linecap="round"/><g fill="#fff6e2" stroke="#0a2730" stroke-width="2"><rect x="14" y="20" width="14" height="19" rx="3" transform="rotate(-24 21 30)"/><rect x="72" y="62" width="14" height="19" rx="3" transform="rotate(30 79 70)"/></g>`,
- peek:`<path d="M42 90V34q0-18 18-18h18v24H64v50z" fill="#c4452e"/><path d="M42 58h22v8H42z" fill="#8f2c1a"/><rect x="74" y="10" width="13" height="36" rx="5" fill="#8f2c1a"/><ellipse cx="86" cy="28" rx="6" ry="15" fill="#bff0ff"/><ellipse cx="87" cy="25" rx="2" ry="6" fill="#fff"/><path d="M0 80q12-10 25 0t25 0 25 0 25 0v20H0z" fill="#1487a0"/><path d="M0 90q12-10 25 0t25 0 25 0 25 0v10H0z" fill="#0b5563"/>`,
  star:`<path d="M50 10l12 25 28 3-20 20 6 30-26-14-26 14 6-30-20-20 28-3z" fill="#f0762f" stroke="#f0762f" stroke-width="10" stroke-linejoin="round"/>${eye(42,48)}${eye(58,48)}<path d="M43 60q7 7 14 0" stroke="#0a2730" stroke-width="3.5" fill="none" stroke-linecap="round"/><g fill="#ffc18f"><circle cx="50" cy="20" r="3"/><circle cx="50" cy="30" r="2"/><circle cx="24" cy="42" r="3"/><circle cx="76" cy="42" r="3"/><circle cx="31" cy="80" r="3"/><circle cx="69" cy="80" r="3"/></g>`,
  shell:`<path d="M50 90L12 46Q14 22 32 20q8-10 18-10t18 10q18 2 20 26z" fill="#e0628f"/><path d="M50 88L26 28M50 88V14M50 88l24-60M50 88L13 46M50 88l37-42" stroke="#f9c3d7" stroke-width="4" stroke-linecap="round"/><path d="M36 84h28l-6 12H42z" fill="#b83f6c"/>`,
  pearl:`<path d="M10 54Q14 12 50 10q36 2 40 44z" fill="#4a7fa0"/><path d="M26 50Q28 24 50 16M74 50Q72 24 50 16" stroke="#79aeca" stroke-width="4" fill="none"/><path d="M8 58q42-14 84 0-4 34-42 34T8 58z" fill="#2f5f7d"/><ellipse cx="50" cy="60" rx="36" ry="9" fill="#f7b7c0"/><circle cx="50" cy="52" r="15" fill="#fff"/><circle cx="45" cy="46" r="4" fill="#cfe6f2"/>`,
  hook:`<g fill="none" stroke="#3d4d5c" stroke-width="10" stroke-linecap="round"><circle cx="50" cy="18" r="9" stroke-width="7"/><path d="M50 30v56M32 40h36M14 60q4 28 36 28t36-28"/></g><path d="M4 66l10-20 13 17zM96 66L86 46 73 63z" fill="#3d4d5c"/><path d="M56 26q22 8 0 24t-4 32" stroke="#d9a441" stroke-width="5" fill="none" stroke-linecap="round"/>`,
- jelly:`<g stroke="#8b45c4" stroke-width="6" stroke-linecap="round" fill="none"><path d="M26 52q-8 14 0 24t-2 16M42 52q-6 16 0 26t0 16M58 52q6 16 0 26t0 16M74 52q8 14 0 24t2 16"/></g><path d="M12 56Q10 12 50 10q40 2 38 46-7 7-13 0-6 7-12.5 0-6.500 7-12.500 0-6 7-12.500 0-6 7-12.500 0-6 7-13 0z" fill="#a45be0"/>${eye(39,36,7)}${eye(61,36,7)}<path d="M44 47q6 5 12 0" stroke="#0a2730" stroke-width="3.500" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="24" rx="7" ry="4" fill="#d2a4f5" transform="rotate(-35 30 24)"/>`
+ bottle:`<g transform="rotate(24 50 54)"><path d="M42 14h16v18q14 8 14 24v28q0 10-10 10H38q-10 0-10-10V56q0-16 14-24z" fill="#4fae7a"/><path d="M42 14h16v18q14 8 14 24v28q0 10-10 10H50V14z" fill="#3d9466"/><rect x="40" y="6" width="20" height="13" rx="4" fill="#a8703d"/><rect x="35" y="54" width="30" height="28" rx="4" fill="#fff6e2"/><path d="M50 58l3 7 7 .6-5.400 4.700 1.700 7-6.300-3.800-6.300 3.800 1.700-7-5.400-4.700 7-.6z" fill="#ff6a4d"/><path d="M35 46q2-8 8-11" stroke="#c9f0d6" stroke-width="4" fill="none" stroke-linecap="round"/></g>`,
+ angel:`<circle cx="50" cy="52" r="42" fill="#fffbe6"/><g stroke="#f2c230" stroke-width="4" stroke-linecap="round"><path d="M50 4v5M13 20l5 4M87 20l-5 4M4 56h5M96 56h-5"/></g><path d="M38 46Q8 26 8 50q4 20 32 14zM62 46q30-20 30 4-4 20-32 14z" fill="#9fe0ee"/><path d="M36 50q-16-8-22 0M64 50q16-8 22 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 24q18 2 17 26-2 26-17 44-15-18-17-44-1-24 17-26z" fill="#c9f1f7"/><path d="M50 58q8 4 6 14-2 8-6 13-4-5-6-13-2-10 6-14z" fill="#ff8f5a"/>${eye(42,43,5.500)}${eye(58,43,5.500)}<path d="M44 52q6 5 12 0" stroke="#0a2730" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="17" rx="15" ry="5" fill="none" stroke="#f2b400" stroke-width="4.500"/>`,
+ devil:`<path d="M54 30Q58 6 32 10" stroke="#3b1230" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="28" cy="13" r="12" fill="#fff3a0" opacity=".55"/><circle cx="28" cy="13" r="7" fill="#ffe04d"/><path d="M84 58l14-18v40z" fill="#5a1b48"/><path d="M10 62Q10 26 52 26q36 4 36 36-4 32-40 32Q12 94 10 62z" fill="#5a1b48"/><path d="M66 30q4-14 14-16-2 12-4 22zM30 34q-8-8-16-6 4 10 8 14z" fill="#e23b5e"/><path d="M14 62q30-12 58 0-2 22-30 24Q16 84 14 62z" fill="#1d0818"/><path d="M16 61l5 13 6-15 6 15 6-17 6 17 6-16 6 15 5-13 5 9 4-7zM22 78l5-10 5 14 6-12 5 14 6-12 5 11 6-12 3 8" fill="#fff"/><path d="M26 44l16 6M66 42l-14 8" stroke="#1d0818" stroke-width="4" stroke-linecap="round"/><circle cx="36" cy="52" r="6" fill="#ffcb3d"/><circle cx="58" cy="51" r="6" fill="#ffcb3d"/><circle cx="37" cy="53" r="2.500" fill="#1d0818"/><circle cx="57" cy="52" r="2.500" fill="#1d0818"/>`,
+ duel:`<path d="M50 8a42 42 0 0 0 0 84z" fill="#fff3b8"/><path d="M50 8a42 42 0 0 1 0 84z" fill="#5a1b48"/><path d="M46 38Q16 22 14 44q4 18 32 14z" fill="#9fe0ee"/><ellipse cx="34" cy="24" rx="10" ry="3.500" fill="none" stroke="#f2b400" stroke-width="3.500"/><path d="M60 34q2-14 14-18-2 14-6 22zM74 42q8-8 14-6-4 8-10 12z" fill="#e23b5e"/>${eye(38,50,7,1)}<circle cx="62" cy="50" r="7" fill="#ffcb3d"/><circle cx="61" cy="51" r="3" fill="#1d0818"/><path d="M34 66q8 8 16 6" stroke="#0a2730" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 66h24l-4 9-5-7-5 8-5-8z" fill="#fff"/><path d="M50 4l-5 16 10 14-10 16 10 16-10 14 5 16" stroke="#ff6a4d" stroke-width="5" fill="none" stroke-linejoin="round"/>`,
+ aim:`<circle cx="74" cy="30" r="20" fill="#fff"/><circle cx="74" cy="30" r="14" fill="#ff6a4d"/><circle cx="74" cy="30" r="7" fill="#fff"/><path d="M36 60Q44 34 72 30" stroke="#1766b8" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M38 57Q47 36 72 31" stroke="#8fd4ff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M6 66l-4 22 14-6z" fill="#e0912f"/><path d="M10 76q8-22 30-18l6 4-2 8q-8 18-34 10z" fill="#ffb03b"/><path d="M20 58q6-8 14-4l-4 8z" fill="#e0912f"/>${eye(32,67,5,1)}<g fill="#1766b8"><circle cx="90" cy="54" r="4"/><circle cx="58" cy="50" r="3"/><circle cx="80" cy="62" r="3"/></g>`,
+ dive:`<path d="M0 76q25-10 50 0t50 0v24H0z" fill="#2f6b60"/><rect x="14" y="68" width="24" height="26" rx="4" fill="#fff6e2" transform="rotate(-12 26 80)"/><path d="M26 74v11M21 81l5 6 5-6" stroke="#ff6a4d" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 78h44l6 14H26z" fill="#b8812f"/><circle cx="52" cy="46" r="32" fill="#e0a83e"/><circle cx="52" cy="46" r="21" fill="#0a2730"/><circle cx="52" cy="46" r="17" fill="#9fe0ee"/>${eye(45,45,5)}${eye(59,45,5)}<path d="M47 54q5 4 10 0" stroke="#0a2730" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#8a5f1c"><circle cx="52" cy="19" r="3"/><circle cx="25" cy="46" r="3"/><circle cx="79" cy="46" r="3"/></g><rect x="44" y="6" width="16" height="9" rx="4" fill="#b8812f"/>`,
+ beam:`<path d="M44 24L2 8v34zM56 24l42-16v34z" fill="#fff8d0"/><path d="M38 36h24l7 50H31z" fill="#fff"/><path d="M37 46h26l1.600 12H35.500zM34 68h32l1.500 12H32.500z" fill="#e23b2e"/><rect x="40" y="17" width="20" height="17" fill="#ffcb3d"/><path d="M36 18L50 4l14 14z" fill="#c4452e"/><rect x="34" y="32" width="32" height="6" rx="2" fill="#0a2730"/><path d="M0 86q12-8 25 0t25 0 25 0 25 0v14H0z" fill="#1487a0"/>`
 };
 const svg=(b,k='')=>`<svg viewBox="0 0 100 100" ${k} aria-hidden="true">${b}</svg>`;
 const FACE=[
@@ -2590,6 +2633,8 @@ const face=p=>/^f\d$/.test(p.e)?svg(FACE[+p.e[1]][1]):p.e?svg(`<text x="50" y="5
 const $=i=>document.getElementById(i),sheet=$('sheet');
 const card=(t,cls='',tag='div',x='')=>`<${tag} class="card ${cls}" style="--c:${C[t].c}" ${x}><span class="n">${C[t].n}</span>${svg(ART[t])}</${tag}>`;
 const back=k=>`<span class="back ${k}">${svg(`<circle cx="50" cy="50" r="70" fill="#c93f29"/><path d="${spikes(18,28,42,50,50)}" fill="#ffcb3d"/><circle cx="50" cy="50" r="29" fill="#ffcb3d"/>${eye(39,46,7)}${eye(61,46,7)}<circle cx="50" cy="62" r="4" fill="#7d1f12"/>`)}</span>`;
+
+const goldBack=`<span class="back gold">${svg('<circle cx="50" cy="50" r="70" fill="#f2c230"/>'+ART.angel)}</span>`;
 
 // ---------- Sound ----------
 let ac;
@@ -2606,8 +2651,8 @@ async function wait(ms){const r=run;await new Promise(f=>setTimeout(f,fast?ms*.3
 function show(h){sheet.innerHTML=`<div>${h}</div>`;sheet.hidden=false;sheet.scrollTop=0}
 const ask=h=>new Promise(r=>{show(h);sheet.onclick=e=>{const b=e.target.closest('[data-v]');if(b){SFX.tap();sheet.hidden=true;sheet.onclick=null;r(b.dataset.v)}}});
 const about=t=>C[t].d||TREASURE;
-const COMBO={pair:['Matching pair','Steal a random card from a rival.','Steal'],three:['Three of a kind','Name a card. If your rival has it, it’s yours.','Name a card'],five:['Five different','Take any card from the discard pile.','Dig']};
-const blurb=(k,t)=>COMBO[k]||[C[t].n,about(t)];
+const COMBO={pair:['Matching pair','Steal a card from a rival’s hand without seeing it.','Steal'],three:['Three of a kind','Name a card. If your rival has it, it’s yours.','Name a card']};
+const blurb=(k,t)=>COMBO[k]||[C[C[k]?k:t].n,about(C[k]?k:t)];
 // Any sheet that shows cards: tapping one says what it does. With pick, a card must be chosen before the button appears.
 function cardSheet(title,ts,btn,{caps,pick}={}){
  let cur=pick?-1:0;
@@ -2626,12 +2671,13 @@ const barAsk=(h,ms)=>new Promise(r=>{const mine=run,done=x=>{clearTimeout(t);if(
 
 function paint(){
  const me=g.players[0];
- $('rivals').innerHTML=g.players.slice(1).map(p=>`<div class="rv ${p.alive?'':'out'} ${p.away?'away':''} ${g.cur===p.i&&p.alive?'on':''}" id="r${p.i}">${face(p)}<b>${p.hand.length}</b>${g.cur===p.i&&g.owed>1?`<span class="tn">×${g.owed}</span>`:''}${p.n}</div>`).join('');
+ $('rivals').innerHTML=g.players.slice(1).map(p=>`<div class="rv ${p.alive?'':'out'} ${p.away?'away':''} ${g.cur===p.i&&p.alive?'on':''}" id="r${p.i}">${face(p)}<b>${p.hand.length}</b>${g.cur===p.i&&g.owed>1?`<span class="tn">×${g.owed}</span>`:''}${g.angel===p.i?`<span class="halo">${svg(ART.angel)}</span>`:''}${p.n}</div>`).join('');
  $('deck').innerHTML=back('u1')+back('u2')+back('top');
  const r=Math.round(g.risk(me)*100);
  $('dcap').innerHTML=me.alive?`<span class="t" style="font-size:19px;color:${r>=30?'#ff9a80':'#ffcb3d'}">${r}% danger</span><br>${g.puffs} in ${g.deck.length} cards`:`${g.puffs} in ${g.deck.length} cards`;
  $('known').innerHTML=me.known.slice(0,3).some(Boolean)?me.known.slice(0,3).map(t=>`<span style="background:${t?C[t].c:'#0a4350'}">${t?svg(ART[t]):''}</span>`).join(''):'';
  $('disc').innerHTML=g.discard.slice(-3).map((c,i,a)=>card(c.t).replace('style="',`style="transform:rotate(${(c.id*37%13)-6}deg);`)).join('');
+ $('mat').innerHTML=['angel','devil'].map(t=>`<span class="${t==='angel'&&!g.mat?'gone':''}" style="background:${C[t].c}">${svg(ART[t])}</span>`).join('');
  $('app').classList.toggle('can',!!myTurn&&!sel.length);
  hand();
 }
@@ -2644,7 +2690,7 @@ function hand(){
 // the panel above the hand: what the picked cards do, and the button to do it
 function panel(){
  if(!g||$('bar').onclick)return;
- const b=$('bar'),ts=sel.map(c=>c.t),k=kind(ts,g.discard.length);
+ const b=$('bar'),ts=sel.map(c=>c.t),k=kind(ts,g.mat);
  let t='',d='',btn='';
  if(!ts.length&&g.wait!=null&&!myTurn){const w=g.players[g.wait];t=`Waiting for ${w.n}`;btn='<button class="alt" data-a="cover">Let the computer play</button>'}
  else if(!ts.length){
@@ -2652,9 +2698,8 @@ function panel(){
   else if(info)[t,d]=info;
   else d=g.players[0].alive?'Tap a card to see what it does.':'Watching the finish';
  }else{
-  if(COMBO[k])[t,d]=COMBO[k];else if(new Set(ts).size===1){t=C[ts[0]].n;d=about(ts[0])}
-  else{t=`${ts.length} different`;d='Five different cards let you take one from the discard pile.'}
-  if(myTurn&&k)btn=`<button data-a="play">${COMBO[k]?.[2]||'Play it'}</button>`;
+  if(COMBO[k])[t,d]=COMBO[k];else if(new Set(ts).size===1){t=C[ts[0]].n;d=about(ts[0]);if(ts[0]==='duel'&&!g.mat)d+=' Not yet: someone is holding the Sea Angel.'}
+  if(myTurn&&k)btn=`<button data-a="play">${COMBO[k]?.[2]||(k==='angel'?'Play it as':'Play it')}</button>`;
  }
  if(!btn&&g.wait!=null&&!myTurn)btn='<button class="alt" data-a="cover">Let the computer play</button>';
  b.innerHTML=(t?`<div class="t">${t}</div>`:'')+(d?`<div>${d}</div>`:'')+(btn?`<div class="row">${btn}</div>`:'');
@@ -2664,24 +2709,26 @@ $('hand').onclick=e=>{const b=e.target.closest('.card');if(!b)return;SFX.tap();
  const c=g.players[0].hand.find(c=>c.id==b.dataset.id);if(!c)return;
  if(sel.includes(c))sel=sel.filter(x=>x!==c);
  else{
-  // off turn a tap just inspects; on turn, matching treasure cards or a growing mixed set stay selected
-  if(!myTurn)sel=[];
-  else if(sel.length&&!sel.some(x=>x.t===c.t)&&(sel.length<2&&!(C[c.t].t&&C[sel[0].t].t)||new Set(sel.map(x=>x.t)).size<sel.length))sel=[];
-  else if(sel.length>4)sel=[];
+  // off turn a tap just inspects; on turn, cards that match stay selected together
+  if(!myTurn||!sel.length||!kind([...sel,c].map(x=>x.t),g.mat))sel=[];
   sel.push(c)}
  $('app').classList.toggle('can',!!myTurn&&!sel.length);hand();panel()};
 $('bar').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='cover')toHost({k:'cover'});else if(a==='draw')go({draw:1});else if(a==='play')commit()});
 $('deck').onclick=()=>go({draw:1});
 function go(m){if(!myTurn)return;const r=myTurn;myTurn=null;sel=[];r(m);}
-const pickWho=async(title)=>{const f=g.live.filter(p=>p.i&&p.hand.length);if(f.length<2)return f[0]?.i;
- const x=await ask(`<h2>${title}</h2><div class="row">${f.map(p=>`<button class="who" data-v="${p.i}">${face(p)}${p.n}<span>${p.hand.length} cards</span></button>`).join('')}</div><button class="alt" data-v="">Back</button>`);return x?+x:undefined};
+const pickWho=async(title,any)=>{const f=g.live.filter(p=>p.i&&(any||p.hand.length));if(f.length<2)return f[0]?.i;
+ const x=await ask(`<h2>${title}</h2><div class="row">${f.map(p=>`<button class="who" data-v="${p.i}">${face(p)}${p.n}<span>${p.hand.length} cards</span>${g.angel===p.i?'<span style="color:var(--sun)">Sea Angel</span>':''}</button>`).join('')}</div><button class="alt" data-v="">Back</button>`);return x?+x:undefined};
 async function commit(){
- const cards=[...sel],k=kind(cards.map(c=>c.t),g.discard.length),m={cards};if(!k||!myTurn)return;
- if(['gift','pair','three'].includes(k)){m.to=await pickWho(k==='gift'?'Ask who?':k==='pair'?'Steal from who?':'Take from who?');if(m.to===undefined)return}
- if(k==='three')m.want=await cardSheet('Name a card',ORDER.slice(1),'Ask for it',{pick:1});
- go({ids:cards.map(c=>c.id),to:m.to,want:m.want});
+ const cards=[...sel],m={};let k=kind(cards.map(c=>c.t),g.mat);if(!k||!myTurn)return;
+ const mine=myTurn;
+ if(k==='angel')k=m.as=await cardSheet('Play the Sea Angel as',ACTS,'Play it',{pick:1});
+ if(NEEDS.includes(k)){m.to=await pickWho({gift:'Ask who?',pair:'Steal from who?',three:'Take from who?',aim:'Who takes 2 turns?',duel:'Face off with who?'}[k],k==='aim'||k==='duel');if(m.to===undefined)return}
+ if(k==='three')m.want=await cardSheet('Name a card',ORDER.filter(t=>t!=='puff'&&t!=='devil'),'Ask for it',{pick:1});
+ if(myTurn===mine)go({ids:cards.map(c=>c.id),...m});
 }
 // ---------- The person at the table ----------
+// two players with a card each: face down, or flipped
+const slots=(p,q,up)=>`<div class="face">${[p,q].map((x,i)=>`<div class="slot"><div class="two">${up?card(up[i]):back('')}</div>${face(x)}${nm(x)}</div>`).join('')}</div>`;
 const You={
  turn:()=>new Promise(r=>{myTurn=r;sel=[];info=null;paint();panel();if(navigator.vibrate)navigator.vibrate(60)}),
  async nope(a,off,last){
@@ -2695,12 +2742,19 @@ const You={
   const lab=d=>d===0?`On top. ${nx.i?nx.n+' draws':'You draw'} it next!`:d>=n?'At the very bottom':`${d} card${d>1?'s':''} down`;
   const r=ask(`<h2>Hide the Puffer</h2><div style="width:150px">${svg(ART.puff)}</div><h2 id="pl" style="color:var(--sun);font-size:23px;min-height:28px">${lab(0)}</h2><input type="range" id="depth" aria-label="How deep" min="0" max="${n}" value="0"><button data-v="1">Hide it here</button>`);
   let d=0;$('depth').oninput=e=>{d=+e.target.value;$('pl').textContent=lab(d)};await r;return d},
- async dig(old){const t=await cardSheet('Take one',[...new Set(old.map(c=>c.t))],'Take it',{pick:1});return old.find(c=>c.t===t).id}
+ async bottom(c){info=blurb('',c.t);
+  if(c.t==='puff'){await ask(`<h2>A Puffer was at the bottom!</h2>${card('puff','big')}<div style="font-size:18px">Keeping it would pop you, so it goes on top of the deck.</div><button data-v="1">Put it on top</button>`);return'top'}
+  const nx=g.owed>1?'You draw':g.after(0).n+' draws';
+  return await ask(`<h2>From the bottom</h2>${card(c.t,'big')}<div style="font-size:18px">${about(c.t)}</div><div class="row"><button data-v="keep">Keep it</button><button class="alt" data-v="top">Put it on top</button></div><div style="font-size:16px">On top, ${nx[0].toLowerCase()==='y'?'you draw':nx} it next.</div>`)},
+ hide(q){return cardSheet(`Keep one. ${q.n} gets the other.`,['angel','devil'],'Hide them face down',{pick:1})},
+ async swap(p){
+  return!!await ask(`<h2>One is good. One is evil.</h2>${slots(p,g.players[0])}<div style="font-size:18px">${p.n} knows which is which. End up with the Sea Angel and it’s yours. End up with the Sea Devil and you pop${g.players[0].hand.some(c=>c.t==='calm')?', unless you use your Bubble Bath':''}.</div><div class="row"><button data-v="">Keep mine</button><button class="red" data-v="1">Swap</button></div>`)},
+ pluck(q,backs){return ask(`<h2>Pick a card from ${q.n}</h2><div class="cards">${backs.map((a,i)=>`<button class="card" style="--cw:64px;--ch:92px;--c:#e8533a" data-v="${i}" aria-label="${a?'Sea Angel':'Face-down card'}">${a?goldBack:back('')}</button>`).join('')}</div>${backs.some(Boolean)?`<div style="font-size:18px">The golden back is the Sea Angel.</div>`:''}`).then(Number)}
 };
 function describe(a){
- const w=nm(a.p),y=!a.p.i,q=a.to!==undefined&&g.players[a.to],on=q?(q.i?q.n:'you'):'',nx=g.after(a.p.i),s=y?'':'s';
- return{wave:`${w} play${s} Big Wave on ${nx.i?nx.n:'you'}.`,slip:`${w} play${s} Ink Out.`,gift:`${w} play${s} Pretty Please on ${on}.`,swirl:`${w} play${s} Whirlpool.`,peek:`${w} play${s} Periscope.`,
- pair:`${w} play${s} a pair to steal from ${on}.`,three:`${w} play${s} three of a kind and ask${s} ${on} for ${C[a.want]?.n}.`,five:`${w} play${s} five different cards.`}[a.k]}
+ const w=nm(a.p),q=a.to!==undefined&&g.players[a.to],on=q?(q.i?q.n:'you'):'',nx=g.after(a.p.i),s=a.p.i?'s':'';
+ const what=a.cards[0].t==='angel'&&!COMBO[a.k]?`the Sea Angel as ${C[a.k].n}`:C[a.k]?.n;
+ return a.k==='pair'?`${w} play${s} a pair to steal from ${on}.`:a.k==='three'?`${w} play${s} three of a kind and ask${s} ${on} for ${C[a.want]?.n}.`:`${w} play${s} ${what}${a.k==='wave'?` on ${nx.i?nx.n:'you'}`:on?` on ${on}`:''}.`}
 const seat=p=>p.i?$('r'+p.i):$('hand');
 function fly(from,to,html,big){
  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),e=document.createElement('div');e.className='fly';e.innerHTML=html;e.style.cssText='width:84px;height:122px;left:0;top:0';document.body.append(e);
@@ -2709,28 +2763,37 @@ function fly(from,to,html,big){
 }
 const UI={
  async turn(p){if(!p.i)info=null;paint();panel();if(p.i===0)say(g.owed>1?`Your turn, ${g.owed} to take.`:'Your turn.')},
- async played(a){SFX.play();info=blurb(a.k,a.cards[0].t);fly(seat(a.p),$('disc'),card(a.cards[0].t),1.3);say(describe(a));await wait(300);paint();panel();await wait(a.p.i?2300:1150)},
+ async played(a){SFX.play();info=blurb(a.k,a.cards[0].t);fly(seat(a.p),a.cards[0].t==='angel'?$('mat'):$('disc'),card(a.cards[0].t),1.2);say(describe(a));await wait(300);paint();panel();await wait(a.p.i?2300:1150)},
  async noped(w,a,off,c){info=blurb('','nope');panel();SFX.nope();fly(seat(w),$('disc'),card('nope'),1.3);say(`${nm(w)} say${w.i?'s':''} Nuh-uh! ${off?'Blocked.':'It’s back on.'}`);await wait(300);paint();$('table').classList.add('shake');await wait(1200);$('table').classList.remove('shake')},
- async cancelled(a){say(`${C[a.cards[0].t].n} does nothing.`);await wait(900)},
+ async cancelled(a){say(`${blurb(a.k,a.cards[0].t)[0]} does nothing.`);await wait(900)},
  async waved(p,q,t){paint();panel();say(`${nm(q)} must take ${t} turns.`);await wait(1300)},
- async skipped(p,left){say(left>0?`${nm(p)} skip${p.i?'s':''} a draw. ${left} still to take.`:`${nm(p)} skip${p.i?'s':''} the draw.`);await wait(1000)},
  async shuffled(){$('deck').classList.add('shake');say('The deck is shuffled.');paint();await wait(1000);$('deck').classList.remove('shake')},
- async peeked(p,k){paint();if(p.i){say(`${p.n} peeks at the next 3 cards.`);await wait(1100)}
-  else await cardSheet('Coming up',k,'Got it',{caps:['Next','2nd','3rd']})},
- async dug(p,c){info=blurb('',c.t);fly($('disc'),seat(p),card(c.t));if(!p.i)fresh=c.id;paint();panel();say(`${nm(p)} take${p.i?'s':''} back ${C[c.t].n}.`);await wait(1100)},
+ async beamed(p,k){await wait(0);paint();say('Everyone sees the next 3 cards.');
+  const r=cardSheet('Coming up, for everyone',k,'Got it',{caps:['Next','2nd','3rd']});if(p.i)await Promise.race([r,wait(14000)]);else await r;sheet.hidden=true;sheet.onclick=null},
+ async dove(p,keep,c){if(!p.i){if(keep){fresh=c.id;info=blurb('',c.t)}}fly($('deck'),keep?seat(p):$('deck'),p.i||!keep?back(''):card(c.t));await wait(260);paint();panel();
+  say(keep?`${nm(p)} keep${p.i?'s':''} the bottom card.`:`${nm(p)} put${p.i?'s':''} the bottom card on top.`);await wait(1700)},
+ // the Showdown, shown to everyone at the table
+ async faceoff(p,q){await wait(0);SFX.scare();info=blurb('duel');paint();panel();say(`${q.i?q.n:'You'} must keep or swap.`);
+  if(q.i){show(`<h2>Good against evil</h2>${slots(p,q)}<h2 style="font-size:22px;color:var(--sun)">${q.n} is choosing</h2>`);await wait(900)}},
+ async flipped(p,q,mine,swap){await wait(0);show(`<h2>${nm(q)} ${swap?'swap'+(q.i?'s':''):'keep'+(q.i?'s':'')}!</h2>${slots(p,q)}`);sheet.onclick=null;SFX.play();
+  if(swap){const[a,b]=sheet.querySelectorAll('.two');a.style.transform='translateX(150px)';b.style.transform='translateX(-150px)'}
+  await wait(1300);const good=mine?p:q,evil=mine?q:p;SFX.good();
+  show(`<h2>${nm(good)} win${good.i?'s':''} the Sea Angel!</h2>${slots(p,q,mine?['angel','devil']:['devil','angel'])}<h2 style="font-size:22px;color:#ff9a80">${evil.i?evil.n+' has':'You have'} the Sea Devil</h2>`);
+  await wait(3000);sheet.hidden=true;info=blurb('',!good.i?'angel':'devil');if(!good.i)fresh=g.players[0].hand.find(c=>c.t==='angel')?.id;paint();panel()},
  async moved(a,q,c){
   const p=a.p,mine=!p.i||!q.i;
   if(!c){say(a.k==='three'?`${nm(q)} ${v(q,'don’t','doesn’t')} have one.`:`${nm(q)} ${v(q,'have','has')} nothing to give.`);await wait(1300);return}
-  fly(seat(q),seat(p),mine||a.k==='three'?card(c.t):back(''));if(!p.i)fresh=c.id;if(mine||a.k==='three')info=blurb('',c.t);paint();panel();
-  const what=mine||a.k==='three'?C[c.t].n:'a card';
+  fly(seat(q),seat(p),mine||a.k==='three'?card(c.t):c.t==='angel'?goldBack:back(''));if(!p.i)fresh=c.id;if(mine||a.k==='three')info=blurb('',c.t);paint();panel();
+  const what=mine||a.k==='three'||c.t==='angel'?C[c.t].n:'a card';
   say(a.k==='gift'?`${nm(q)} give${q.i?'s':''} ${p.i?p.n:'you'} ${what}.`:`${nm(p)} take${p.i?'s':''} ${what} from ${q.i?q.n:'you'}.`);await wait(1500)},
  async drew(p,c){SFX.draw();fly($('deck'),seat(p),p.i?back(''):card(c.t));if(!p.i){fresh=c.id;info=blurb('',c.t)}await wait(260);paint();panel();say(p.i?`${p.n} draws. Safe.`:`You drew ${C[c.t].n}. Safe!`);await wait(p.i?650:1900)},
  async puffer(p){info=blurb('','puff');SFX.scare();paint();panel();say(`${nm(p)} drew a Puffer!`);$('app').classList.add('shake');
   if(p.i){fly($('deck'),seat(p),card('puff'),1);await wait(1400)}
-  else if(p.hand.some(c=>c.t==='calm'))await ask(`<h2>You drew a Puffer!</h2>${card('puff','big')}<div style="font-size:18px">Pop and you are out, unless you use a Bubble Bath. It calms the Puffer, then you hide it back in the deck.</div><button data-v="1">Use Bubble Bath</button>`);
+  else if(p.hand.some(c=>c.t==='calm'||c.t==='angel')){const u=C[p.hand.some(c=>c.t==='calm')?'calm':'angel'].n;await ask(`<h2>You drew a Puffer!</h2>${card('puff','big')}<div style="font-size:18px">Pop and you are out, unless you use your ${u}. It calms the Puffer, then you hide it back in the deck.</div><button data-v="1">Use ${u}</button>`)}
   else{show(`<h2>You drew a Puffer!</h2>${card('puff','big')}<div style="font-size:18px">${C.puff.d}</div>`);await wait(2600);sheet.hidden=true}
   $('app').classList.remove('shake')},
- async saved(p,s){info=blurb('','calm');SFX.good();fly(seat(p),$('disc'),card('calm'),1.3);await wait(300);paint();say(`${nm(p)} calm${p.i?'s':''} it with a Bubble Bath.`);await wait(1000)},
+ async saved(p,s,evil){info=blurb('',s.t);SFX.good();fly(seat(p),s.t==='angel'?$('mat'):$('disc'),card(s.t),1.2);await wait(300);paint();panel();
+  say(evil?`${nm(p)} escape${p.i?'s':''} the Sea Devil with a Bubble Bath.`:`${nm(p)} calm${p.i?'s':''} it with ${s.t==='angel'?'the Sea Angel':'a Bubble Bath'}.`);await wait(evil?2000:1200)},
  async hid(p){paint();panel();say(`${nm(p)} hid the Puffer back in the deck.`);await wait(1200)},
  async popped(p){SFX.boom();$('app').classList.add('shake');paint();panel();say(p.i?`${p.n} popped and is out!`:'You popped!');await wait(1500);$('app').classList.remove('shake');
   if(!p.i&&g.live.length>1){const x=ask(`<h2>You popped!</h2><div class="hero">${svg(ART.puff)}</div><p style="margin:0;font-size:18px">No Bubble Bath left to save you.</p><div class="row"><button data-v="">Watch the finish</button>${mode==='solo'?'<button class="alt" data-v="1">New game</button>':''}</div>`);
@@ -2744,12 +2807,13 @@ async function look(title,ts,caps){
 }
 
 $('disc').onclick=()=>{const n={};for(const c of [...g.discard].reverse())n[c.t]=(n[c.t]||0)+1;const ts=Object.keys(n);look('Discard pile',ts,ts.map(t=>'×'+n[t]))};
+$('mat').onclick=()=>look('Good against evil',['angel','devil','duel'],[g.mat?'On the table':g.angel===0?'You have it':g.angel>0?g.players[g.angel].n:'','On the table','']);
 $('disc').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('disc').onclick()};
 $('known').onclick=()=>{const k=g.players[0].known.slice(0,3).map((t,i)=>[t,['Next','2nd','3rd'][i]]).filter(x=>x[0]);look('Coming up',k.map(x=>x[0]),k.map(x=>x[1]))};
 $('help').onclick=async()=>{
  if(!sheet.hidden)return;SFX.tap();paused=new Promise(r=>resume=r);
  const combo=(n,t,d)=>`<div>${card(t)}<span><h3>${n}</h3>${d}</span></div>`;
- const x=await ask(`<h2>Last one left wins</h2><div class="guide">${ORDER.filter(t=>!C[t].t).map(t=>combo(C[t].n,t,C[t].d)).join('')}${combo('Treasure cards','star',TREASURE)}${combo('Pairs and threes','shell','Any matching cards count, not just treasure. Ignore what they normally do.')}${combo('Five different','jelly','Take any one card from the discard pile.')}</div><div class="row"><button data-v="">Back to the game</button><button class="alt" data-v="new">${mode==='solo'?'New game':mode==='host'?'End game for everyone':'Leave game'}</button></div>`);
+ const x=await ask(`<h2>Last one left wins</h2><div class="guide">${ORDER.filter(t=>!C[t].t).map(t=>combo(C[t].n,t,C[t].d)).join('')}${combo(C.bottle.n,'bottle',C.bottle.d)}${combo('Treasure cards','star',TREASURE)}${combo('Pairs and threes','shell','Any matching cards count, not just treasure. Ignore what they normally do.')}</div><div class="row"><button data-v="">Back to the game</button><button class="alt" data-v="new">${mode==='solo'?'New game':mode==='host'?'End game for everyone':'Leave game'}</button></div>`);
  paused=null;if(x==='new')leave();else resume();
 };
 // ---------- What this phone knows ----------
@@ -2779,7 +2843,7 @@ function resetTable(){
 function recv(m){
  if(m.k==='cancel'){dropped.add(m.id);if(asking?.id===m.id)asking.stop();return}
  if(m.k==='sync')resetTable();
- if(m.k==='note'){resetTable();if(mode==='guest'){stopNet();store.set('pp-in',null)}} // the room is gone: clear whatever was open and stop redialling
+ if(m.k==='note'){resetTable();if(mode==='guest'){stopNet();store.set('pp-in2',null)}} // the room is gone: clear whatever was open and stop redialling
  queue.push(m);pump();
 }
 async function pump(){
@@ -2846,22 +2910,22 @@ class Room{
  loc(s,i){const n=this.table.length;return(i-this.table.indexOf(s)+n)%n}
  view(s){const G=this.g,me=this.table.indexOf(s),n=this.table.length;
   return{players:Array.from({length:n},(_,k)=>{const j=(me+k)%n,p=G.players[j],q=this.table[j];return{i:k,n:p.n,f:q.f,e:q.e,alive:p.alive,away:!q.bot&&!q.on,hand:k?p.hand.map(()=>0):p.hand,known:k?[]:p.known}}),
-   deckN:G.deck.length,puffs:G.puffs,discard:G.discard,cur:this.loc(s,G.cur),owed:G.owed,hn:this.seats[0].n,wait:(w=>w<0?null:this.loc(s,w))(this.table.findIndex(q=>!q.bot&&this.waiting(q))),fast:!G.players.some((p,i)=>p.alive&&!this.table[i].bot)}}
+   deckN:G.deck.length,puffs:G.puffs,mat:G.mat,angel:G.holder?this.loc(s,G.holder.i):null,discard:G.discard,cur:this.loc(s,G.cur),owed:G.owed,hn:this.seats[0].n,wait:(w=>w<0?null:this.loc(s,w))(this.table.findIndex(q=>!q.bot&&this.waiting(q))),fast:!G.players.some((p,i)=>p.alive&&!this.table[i].bot)}}
  args(name,a,s){const P=p=>({$p:this.loc(s,p.i)}),A=a=>({...a,p:P(a.p),to:a.to===undefined?undefined:this.loc(s,a.to)}),me=this.table.indexOf(s);
   switch(name){
    case'played':case'cancelled':return[A(a[0])];
    case'noped':return[P(a[0]),A(a[1]),a[2],a[3]];
    case'drew':return[P(a[0]),a[0].i===me?a[1]:0];
-   case'peeked':return[P(a[0]),a[0].i===me?a[1]:[]];
+   case'dove':return[P(a[0]),a[1],a[0].i===me?a[2]:0];
    case'waved':return[P(a[0]),P(a[1]),a[2]];
-   case'moved':return[A(a[0]),P(a[1]),a[2]&&(a[0].k==='three'||me===a[0].p.i||me===a[1].i?a[2]:{t:'star'})];
+   case'moved':return[A(a[0]),P(a[1]),a[2]&&(a[0].k==='three'||me===a[0].p.i||me===a[1].i||a[2].t==='angel'?a[2]:{t:'star'})];
    case'nope':return[A(a[0]),a[1],P(a[2])];
    case'give':return[P(a[0])];
    default:return a.map(x=>x&&x.hand?P(x):x)}}
  // --- show everyone something, then wait until they have all seen it ---
  async cast(name,a){
   if(name==='turn'&&this.code)this.save();
-  const n=++this.n,cap=name==='win'?0:name==='peeked'||name==='puffer'?60000:9000;
+  const n=++this.n,cap=name==='win'?0:name==='puffer'?60000:name==='beamed'?25000:9000;
   await Promise.all(this.table.filter(s=>s.on&&!s.bot).map(s=>new Promise(res=>{
    const key=n+'/'+s.f,solo=!this.code,t=solo&&cap?0:setTimeout(()=>done(),cap),done=()=>{clearTimeout(t);this.acks.delete(key);res()};
    this.acks.set(key,{s,done});this.send(s,{k:'ev',n,name,args:this.args(name,a,s),view:this.view(s)})})))}
@@ -2870,7 +2934,7 @@ class Room{
   this.asks.set(id,{s,m,done});this.send(s,{...m,view:this.view(s)});if(!s.on&&kind!=='nope')this.refresh();return{p,done}}
  async decide(kind,G,p,extra,read,...bot){const s=this.table[p.i];
   if(!s.bot&&!(s.cover&&!s.on))for(;;){const x=await this.ask(s,kind,extra).p;if(x==='BOT')break;const v=read(x?.v);if(v!==undefined)return v}
-  else if(kind==='turn')await this.nap(850);
+  else if(['turn','hide','swap'].includes(kind))await this.nap(kind==='turn'?850:1500);
   return s.brain[kind](G,p,...bot)}
  nap(ms){return new Promise(r=>setTimeout(r,this.g&&!this.g.live.some(p=>!this.table[p.i].bot)?ms*.35:ms))}
  async block(G,c,a,off,last){
@@ -2888,12 +2952,15 @@ class Room{
   turn:(G,p)=>R.decide('turn',G,p,[],v=>{ // never trust a move: check it against the real hand
    if(v?.draw)return{draw:1};if(!Array.isArray(v?.ids)||new Set(v.ids).size!==v.ids.length)return;
    const cards=v.ids.map(id=>p.hand.find(c=>c.id===id));if(cards.some(c=>!c))return;
-   const k=kind(cards.map(c=>c.t),G.discard.length);if(!k)return;const m={cards};
-   if(['gift','pair','three'].includes(k)){if(!num(v.to)||v.to<1||v.to>=G.players.length)return;m.to=(v.to+p.i)%G.players.length;const q=G.players[m.to];if(!q.alive||!q.hand.length)return}
-   if(k==='three'){if(!C[v.want]||v.want==='puff')return;m.want=v.want}return m}),
+   const k=kind(cards.map(c=>c.t),G.mat,cards.length===1&&cards[0].t==='angel'?String(v.as):undefined);if(!k)return;const m={cards,as:v.as};
+   if(NEEDS.includes(k)){if(!num(v.to)||v.to<1||v.to>=G.players.length)return;m.to=(v.to+p.i)%G.players.length;const q=G.players[m.to];if(!q.alive||(!q.hand.length&&k!=='aim'&&k!=='duel'))return}
+   if(k==='three'){if(!C[v.want]||v.want==='puff'||v.want==='devil')return;m.want=v.want}return m}),
   give:(G,p,to)=>R.decide('give',G,p,[to],v=>p.hand.find(c=>c.id===v),to),
   place:(G,p)=>R.decide('place',G,p,[],v=>num(v)?v:undefined),
-  dig:(G,p,old)=>R.decide('dig',G,p,[old],v=>old.find(c=>c.id===v),old)}}
+  bottom:(G,p,c)=>R.decide('bottom',G,p,[c],v=>v==='keep'||v==='top'?v:undefined,c),
+  hide:(G,p,q)=>R.decide('hide',G,p,[q],v=>v==='angel'||v==='devil'?v:undefined,q),
+  swap:(G,q,p)=>R.decide('swap',G,q,[p],v=>typeof v==='boolean'?v:undefined,p),
+  pluck:(G,p,q)=>{const o=shuf([...q.hand]);return R.decide('pluck',G,p,[q,o.map(c=>c.t==='angel')],v=>o[v],q)}}}
  start(saved){
   if(!saved){this.table=shuf([...this.seats])}
   const ui=new Proxy({},{get:(_,k)=>k==='block'?(...a)=>this.block(...a):(...a)=>this.cast(k,a)}),ag=this.agent();
@@ -2901,13 +2968,13 @@ class Room{
   for(const s of this.table)this.send(s,{k:'sync',view:this.view(s)});this.lobby();
   this.g.run().then(()=>{this.table=this.g=null;this.seats=this.seats.filter(s=>!s.left);this.lobby()});
  }
- save(){store.set('pp-room',{at:Date.now(),code:this.code,seats:this.seats.map(({cid,n,f,e,bot})=>({cid,n,f,e,bot})),tok:this.tok,table:this.table?.map(s=>s.f),g:this.g?.save()})}
+ save(){store.set('pp-room2',{at:Date.now(),code:this.code,seats:this.seats.map(({cid,n,f,e,bot})=>({cid,n,f,e,bot})),tok:this.tok,table:this.table?.map(s=>s.f),g:this.g?.save()})}
  close(){clearInterval(this.tick);this.table=null;for(const s of this.seats)this.send(s,{k:'note',text:'The host ended the game'})}
 }
 
 // ---------- Connecting phones ----------
 const PEER={};/*PEEROPTS*/
-const pid=c=>'puffer-panic-v1-'+c,LET='BCDFGHJKLMNPQRSTVWXZ';
+const pid=c=>'puffer-panic-v2-'+c,LET='BCDFGHJKLMNPQRSTVWXZ';
 let guard=0,awaySince=0,wake=()=>{},room=null,peer=null,conn=null,live=false,beat=0,retry=0,lock=null;
 const netBar=t=>{$('net').hidden=!t;if(t)$('net').textContent=t};
 const awake=async()=>{try{if(mode!=='solo'&&!document.hidden)lock=await navigator.wakeLock?.request('screen')}catch{}};
@@ -2952,7 +3019,7 @@ function joinRoom(code,known=false){
   if(!peer||peer.destroyed||peer.disconnected){try{peer?.destroy()}catch{};peer=new Peer(PEER);const p=peer;p.on('open',()=>p===peer&&link());p.on('error',e=>{if(p===peer){if(e.type!=='peer-unavailable')try{p.destroy()}catch{};again()}})}else link()};
  const link=()=>{if(r!==retry)return;const c=conn=peer.connect(pid(code),{reliable:true,serialization:'json'});last=Date.now();
   c.on('open',()=>{if(c!==conn)return;last=Date.now();c.send({k:'hello',cid,n:store.get('pp-name')||'',e:myEmo()})});
-  c.on('data',m=>{if(c!==conn||!m)return;last=Date.now();if(!live){live=ever=true;misses=0;store.set('pp-in',{code,at:Date.now()});netBar('')}if(m.k!=='pong')recv(m)});
+  c.on('data',m=>{if(c!==conn||!m)return;last=Date.now();if(!live){live=ever=true;misses=0;store.set('pp-in2',{code,at:Date.now()});netBar('')}if(m.k!=='pong')recv(m)});
   c.on('close',()=>c===conn&&again());c.on('error',()=>c===conn&&again())};
  clearInterval(beat);beat=setInterval(()=>{if(r!==retry)return clearInterval(beat);toHost({k:'ping'});if(!waiting&&conn&&Date.now()-last>9000){last=Date.now();again(true)}},2500);
  wake=()=>{const t=Date.now();toHost({k:'ping'});setTimeout(()=>{if(r===retry&&last<t)again(true)},1500)};
@@ -2961,8 +3028,8 @@ function joinRoom(code,known=false){
 const away=()=>`Waiting for ${hostName||'the host'}`;let hostName='';
 function stopNet(){wake=()=>{};clearInterval(guard);retry++;clearInterval(beat);netBar('');const p=peer;peer=conn=null;live=false;setTimeout(()=>{try{p?.destroy()}catch{}},300);room=null;try{lock?.release()}catch{};lock=null}
 function leave(){
- if(mode==='guest'){toHost({k:'bye'});store.set('pp-in',null)}
- if(room){room.close();store.set('pp-room',null);if(!room.code)room.seats=[]}
+ if(mode==='guest'){toHost({k:'bye'});store.set('pp-in2',null)}
+ if(room){room.close();store.set('pp-room2',null);if(!room.code)room.seats=[]}
  stopNet();resetTable();mode='solo';try{history.replaceState(null,'',location.pathname+location.search)}catch{}home();
 }
 const returned=()=>{awake();if(mode!=='solo'&&awaySince&&Date.now()-awaySince>1500)wake();awaySince=0};
@@ -3006,14 +3073,14 @@ function lobby(m){
 function solo(){mode='solo';room=new Room('');toHost=m=>room?.from(room.seats[0],m);room.seats=[{cid,n:'You',f:0,on:true,brain:new Bot(),seen:0,tx:recv}];for(let i=0;i<rivals;i++)room.add({bot:true});room.start()}
 let homeSeen=false;
 function home(){
- const hash=/^#([a-z]{4})$/i.exec(location.hash)?.[1]?.toUpperCase(),old=store.get('pp-room');
+ const hash=/^#([a-z]{4})$/i.exec(location.hash)?.[1]?.toUpperCase(),old=store.get('pp-room2');
  const hero=`<h1>Puffer Panic</h1><div class="hero" style="width:min(60vw,30vh,240px)">${svg(ART.puff)}</div>`;
  const name=()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();return false}store.set('pp-name',clean(n));return true};
  const nameBox=()=>`<input type="text" id="nm" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${store.get('pp-name')?clean(store.get('pp-name')):''}">`;
  const main=()=>{show(`${hero}<div class="stack2">${old&&Date.now()-old.at<3*36e5?`<button data-g="resume">Resume room ${clean2(old.code)}</button>`:''}<button class="red" data-g="host">Start a room</button><button data-g="join">Join a room</button><button class="alt" data-g="solo">Practice alone</button></div>`)};
  const form=(k,c='')=>{show(`<h1 style="font-size:40px">Puffer Panic</h1>${picker()}<div class="stack2">${nameBox()}${k==='join'?`<input type="text" class="code" id="cd" maxlength="4" placeholder="Code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${c}">`:''}<button class="red" data-g="${k}2">${k==='join'?'Join':'Open room'}</button><button class="alt" data-g="main">Back</button></div>`);wirePicker()};
  const alone=()=>show(`${hero}<h2 style="font-size:22px">How many rivals?</h2><div class="row pick">${[1,2,3,4].map(n=>`<button data-n="${n}" class="${n===rivals?'':'off'}">${n}</button>`).join('')}</div><button data-g="solo2" style="font-size:26px;min-width:200px;min-height:62px" class="red">Play</button><button class="alt" data-g="main">Back</button>`);
- const was=store.get('pp-in');
+ const was=store.get('pp-in2');
  if(old&&Date.now()-old.at<72e5&&!homeSeen){homeSeen=true;return resumeRoom(old)}
  if(was&&was.code===hash&&Date.now()-was.at<216e5&&!homeSeen){homeSeen=true;return joinRoom(hash,true)}
  homeSeen=true;hash?form('join',hash):main();
