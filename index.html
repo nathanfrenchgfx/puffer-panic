@@ -61,6 +61,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #hand .in{display:flex;margin:auto}
 #hand .card{flex:none;transition:transform .15s}
 #hand .card.sel{transform:translateY(-18px);box-shadow:0 0 0 4px var(--sun),0 5px 10px #0006}
+#hand .card.live,.hint{animation:live .7s infinite alternate}
+@keyframes live{from{box-shadow:0 0 0 3px #ff6a4d}to{box-shadow:0 0 0 7px #ff6a4d,0 0 22px 8px #ff6a4d88}}
+#hand .card.live{transform:translateY(-14px)}
+#deck.hint{border-radius:14px}#hand .card.hint{transform:translateY(-14px)}
+#bar .say{font-size:19px;line-height:1.3;text-wrap:balance}
 #hand .card.new{animation:pop .45s}
 @keyframes pop{0%{transform:scale(.3) translateY(-60px)}70%{transform:scale(1.12)}}
 .card{position:relative;isolation:isolate;width:var(--cw);height:var(--ch);border-radius:13px;border:4px solid var(--foam);background:var(--c);color:var(--ink);padding:0;box-shadow:-2px 2px 6px #0005;overflow:hidden;min-height:0;display:block;text-align:left}
@@ -2437,7 +2442,7 @@ const C={
  devil:{n:'Sea Devil',c:'#e8637a',d:'Pure evil. End a Showdown holding it and you pop, unless you use a Bubble Bath. Then it goes back on the table.'},
  angel:{n:'Sea Angel',c:'#ffe88f',d:'Pure good. Win it in a Showdown, then play it as any card except Nuh-uh. It can even save you like a Bubble Bath. Rivals can steal it.'},
  calm:{n:'Bubble Bath',c:'#8fe0d2',d:'Your lifesaver. Saves you from a Puffer, then you hide the Puffer back in the deck. Saves you from the Sea Devil too.'},
- nope:{k:5,n:'Nuh-uh!',c:'#ff7d74',d:'Cancels what someone just played, even another Nuh-uh. Works on anyone’s turn.'},
+ nope:{k:5,n:'Nuh-uh!',c:'#ff7d74',d:'Cancels a card someone just played, even another Nuh-uh. It glows when you can use it. Tap it quickly.'},
  duel:{k:3,n:'Showdown',c:'#c9a4f5',d:'Good against evil. You hide the Sea Angel and Sea Devil face down, one for you and one for a rival. They keep theirs or swap. Then you both flip. No draw.'},
  wave:{k:2,n:'Big Wave',c:'#6fb8ff',d:'End your turn without drawing. The next player takes 2 turns. Attacks stack.'},
  aim:{k:2,n:'Squirt',c:'#8fd4ff',d:'End your turn without drawing. You choose who takes 2 turns. Attacks stack.'},
@@ -2514,7 +2519,7 @@ class Game{
   let off=false,last=p;
   for(;;){
    const able=this.live.filter(q=>q!==last&&q.hand.some(c=>c.t==='nope'));
-   const who=able.length?await this.ui.block(this,able,a,off,last):null;
+   const who=await this.ui.block(this,able,a,off,last);
    if(!who)break;
    const c=who.hand.find(c=>c.t==='nope');this.spend(who,[c]);
    off=!off;last=who;await this.ui.noped(who,a,off,c);
@@ -2643,7 +2648,7 @@ const SFX={tap:()=>beep(520,640,.06),play:()=>beep(260,520,.14),draw:()=>beep(70
 addEventListener('pointerdown',()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}},true);
 
 // ---------- Screen ----------
-let g,run=0,rivals=2,mode='solo',fast=false,sel=[],myTurn=null,fresh=null,info=null,paused=null,resume;
+let g,run=0,rivals=2,mode='solo',fast=false,sel=[],myTurn=null,fresh=null,info=null,blockTap=null,paused=null,resume;
 const nm=p=>p.i?p.n:'You',v=(p,a,b)=>p.i?b:a;
 const say=s=>{$('msg').textContent=s};
 // every wait checks that this game is still the current one, and holds while the card guide is open
@@ -2684,11 +2689,13 @@ function paint(){
 function hand(){
  const h=[...g.players[0].hand].sort((a,b)=>ORDER.indexOf(a.t)-ORDER.indexOf(b.t)||a.id-b.id),n=h.length,W=$('hand').clientWidth-32,cw=84;
  const step=n>1?Math.max(37,Math.min(cw+6,(W-cw)/(n-1))):cw,sc=$('hand').scrollLeft;
- $('hand').innerHTML=`<div class="in">${h.map((c,i)=>card(c.t,(sel.includes(c)?'sel ':'')+(fresh===c.id?'new':''),'button',`data-id="${c.id}" aria-label="${C[c.t].n}"`).replace('style="',`style="margin-left:${i?(step-cw).toFixed(1):0}px;`)).join('')}</div>`;
+ $('hand').innerHTML=`<div class="in">${h.map((c,i)=>card(c.t,(sel.includes(c)?'sel ':'')+(fresh===c.id?'new ':'')+(blockTap&&c.t==='nope'?'live':''),'button',`data-id="${c.id}" aria-label="${C[c.t].n}"`).replace('style="',`style="margin-left:${i?(step-cw).toFixed(1):0}px;`)).join('')}</div>`;
  $('hand').scrollLeft=sc;fresh=null;
 }
 // the panel above the hand: what the picked cards do, and the button to do it
+let coachHTML=null,lessonTap=null;
 function panel(){
+ if(coachHTML!=null){$('bar').innerHTML=coachHTML;return}
  if(!g||$('bar').onclick)return;
  const b=$('bar'),ts=sel.map(c=>c.t),k=kind(ts,g.mat);
  let t='',d='',btn='';
@@ -2705,6 +2712,7 @@ function panel(){
  b.innerHTML=(t?`<div class="t">${t}</div>`:'')+(d?`<div>${d}</div>`:'')+(btn?`<div class="row">${btn}</div>`:'');
 }
 $('hand').onclick=e=>{const b=e.target.closest('.card');if(!b)return;SFX.tap();
+ if(blockTap&&g.players[0].hand.find(c=>c.id==b.dataset.id)?.t==='nope'){const f=blockTap;blockTap=null;hand();return f(true)}
  if($('bar').onclick){const t=g.players[0].hand.find(c=>c.id==b.dataset.id)?.t;if(!t)return;say(`${C[t].n}: ${about(t)}`);return}
  const c=g.players[0].hand.find(c=>c.id==b.dataset.id);if(!c)return;
  if(sel.includes(c))sel=sel.filter(x=>x!==c);
@@ -2731,10 +2739,7 @@ async function commit(){
 const slots=(p,q,up)=>`<div class="face">${[p,q].map((x,i)=>`<div class="slot"><div class="two">${up?card(up[i]):back('')}</div>${face(x)}${nm(x)}</div>`).join('')}</div>`;
 const You={
  turn:()=>new Promise(r=>{myTurn=r;sel=[];info=null;paint();panel();if(navigator.vibrate)navigator.vibrate(60)}),
- async nope(a,off,last){
-  const b=blurb(a.k,a.cards[0].t);
-  say(off?`${last.n} blocked ${a.p.i?a.p.n:'you'}!`:describe(a));
-  return!!await barAsk(`<div class="t">${off?'Nuh-uh!':b[0]}</div><div>${off?`It cancels ${a.p.i?'that':'your'} card. Block it back?`:b[1]}</div><div class="row"><button class="red" data-v="1">Nuh-uh!</button><button class="alt" data-v="">Let it happen</button></div>`,12000)},
+ nope(){return new Promise(r=>{blockTap=r;hand()})}, // no pop-up: tap the glowing card, or do nothing
  async give(to){const p=g.players[0],h=[...new Set(p.hand.map(c=>c.t))].sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b));
   const t=await cardSheet(`${to.n} wants a card. Give one.`,h,'Give it',{pick:1});return p.hand.find(c=>c.t===t).id},
  async place(){
@@ -2763,7 +2768,7 @@ function fly(from,to,html,big){
 }
 const UI={
  async turn(p){if(!p.i)info=null;paint();panel();if(p.i===0)say(g.owed>1?`Your turn, ${g.owed} to take.`:'Your turn.')},
- async played(a){SFX.play();info=blurb(a.k,a.cards[0].t);fly(seat(a.p),a.cards[0].t==='angel'?$('mat'):$('disc'),card(a.cards[0].t),1.2);say(describe(a));await wait(300);paint();panel();await wait(a.p.i?2300:1150)},
+ async played(a){SFX.play();info=blurb(a.k,a.cards[0].t);fly(seat(a.p),a.cards[0].t==='angel'?$('mat'):$('disc'),card(a.cards[0].t),1.2);say(describe(a));await wait(300);paint();panel();await wait(500)},
  async noped(w,a,off,c){info=blurb('','nope');panel();SFX.nope();fly(seat(w),$('disc'),card('nope'),1.3);say(`${nm(w)} say${w.i?'s':''} Nuh-uh! ${off?'Blocked.':'It’s back on.'}`);await wait(300);paint();$('table').classList.add('shake');await wait(1200);$('table').classList.remove('shake')},
  async cancelled(a){say(`${blurb(a.k,a.cards[0].t)[0]} does nothing.`);await wait(900)},
  async waved(p,q,t){paint();panel();say(`${nm(q)} must take ${t} turns.`);await wait(1300)},
@@ -2837,7 +2842,7 @@ function setView(v){
  sel=sel.map(c=>h.find(x=>x.id===c.id)).filter(Boolean);
 }
 function resetTable(){
- run++;queue=[];busy=false;asking=null;dropped.clear();myTurn=null;sel=[];info=null;paused=null;fast=false;picking=false;
+ run++;queue=[];busy=false;asking=null;dropped.clear();myTurn=null;sel=[];info=null;blockTap=null;coachHTML=null;lessonTap=null;paused=null;fast=false;picking=false;
  $('bar').onclick=null;$('bar').innerHTML='';$('app').classList.remove('shake');$('table').classList.remove('shake');sheet.hidden=true;sheet.onclick=null;
 }
 function recv(m){
@@ -2863,7 +2868,7 @@ async function handle(m){
    asking={id:m.id,stop(){ // answered elsewhere, or too late
     if($('bar').onclick){$('bar').onclick=null;$('bar').innerHTML=''}
     if(m.kind!=='nope'){sheet.hidden=true;sheet.onclick=null}
-    myTurn=null;res(undefined)}};
+    myTurn=null;if(blockTap){blockTap=null;hand()}res(undefined)}};
    You[m.kind](...dec(m.args)).then(res)});
   asking=null;panel();if(v!==undefined)toHost({k:'ans',id:m.id,v});
  }
@@ -2871,6 +2876,7 @@ async function handle(m){
 const clean2=s=>String(s).replace(/[<>&"`]/g,'');
 
 // ---------- The table: runs on the phone that started the room ----------
+const BLOCK=3500;
 class Room{
  constructor(code,tok){this.code=code;this.tok=tok||Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36)).join('');this.seats=[];this.table=null;this.acks=new Map();this.asks=new Map();this.n=0;this.tick=setInterval(()=>this.watch(),1000)}
  freeFace(){return FACE.findIndex((_,f)=>!this.seats.some(s=>s.f===f))}
@@ -2937,17 +2943,18 @@ class Room{
   else if(['turn','hide','swap'].includes(kind))await this.nap(kind==='turn'?850:1500);
   return s.brain[kind](G,p,...bot)}
  nap(ms){return new Promise(r=>setTimeout(r,this.g&&!this.g.live.some(p=>!this.table[p.i].bot)?ms*.35:ms))}
+ // Everyone gets the same short moment to block, whether or not they can, so a pause never gives a card away
  async block(G,c,a,off,last){
-  const open=[];let left=0;
+  const asks=[],mayAct=q=>q!==last&&(q!==a.p||off),people=G.live.some(q=>{const s=this.table[q.i];return!s.bot&&s.on&&mayAct(q)});
+  const over=people?this.nap(BLOCK):Promise.resolve();let left=0;
   const who=await new Promise(res=>{
-   const no=()=>{if(--left<=0)res(null)};
-   for(const q of c){const s=this.table[q.i];if(q===a.p&&!off)continue;left++;
-    const bot=()=>this.nap(900+rnd(900)).then(()=>s.brain.nope(G,q,a,off,last)).then(y=>y?res(q):no());
-    if(s.bot||s.cover&&!s.on){bot();continue}
+   const no=()=>{if(--left<=0)over.then(()=>res(null))};
+   for(const q of c){const s=this.table[q.i];if(!mayAct(q))continue;left++;
+    if(s.bot||s.cover&&!s.on){this.nap(900+rnd(900)).then(()=>s.brain.nope(G,q,a,off,last)).then(y=>y?res(q):no());continue}
     if(!s.on){left--;continue}
-    const x=this.ask(s,'nope',[a,off,last],13500);open.push(x);x.p.then(v=>v==='BOT'?bot():v?.v===true?res(q):no())}
-   if(!left)res(null)});
-  open.forEach(x=>x.done(null));return who}
+    const x=this.ask(s,'nope',[a,off,last],BLOCK);asks.push(x);x.p.then(v=>v?.v===true?res(q):no())}
+   if(!left)over.then(()=>res(null))});
+  asks.forEach(x=>x.done(null));return who}
  agent(){const R=this,num=Number.isInteger;return{
   turn:(G,p)=>R.decide('turn',G,p,[],v=>{ // never trust a move: check it against the real hand
    if(v?.draw)return{draw:1};if(!Array.isArray(v?.ids)||new Set(v.ids).size!==v.ids.length)return;
@@ -3036,6 +3043,73 @@ const returned=()=>{awake();if(mode!=='solo'&&awaySince&&Date.now()-awaySince>15
 document.addEventListener('visibilitychange',()=>{if(document.hidden)awaySince=Date.now();else returned()});
 addEventListener('pageshow',e=>{if(e.persisted){awaySince=1;returned()}});addEventListener('online',()=>{if(mode!=='solo')wake()});
 
+// ---------- Teach me: a short hand played for real, one idea at a time ----------
+// During the lesson every tap on the table goes to the current step.
+$('app').addEventListener('click',e=>{if(mode!=='learn'||e.target.closest('#help'))return;e.stopPropagation();lessonTap?.(e.target)},true);
+async function learn(){
+ resetTable();mode='learn';toHost=()=>{};let id=1;const mk=t=>({t,id:id++});
+ const who=(i,n,hand)=>({i,n,f:i,e:i?'f'+i:myEmo(),alive:true,away:false,hand,known:[]});
+ g=new View({players:[who(0,'You',[]),who(1,'Otis',Array(6).fill(0)),who(2,'Shelly',Array(7).fill(0))],deckN:20,puffs:2,discard:[],cur:0,owed:1,mat:true,angel:null,fast:false,wait:null});
+ const me=g.players[0],otis=g.players[1];
+ const deal=(...t)=>{me.hand=t.map(mk);g.cur=0;g.owed=1;info=null;paint();say('')};
+ const tell=(t,btn)=>{coachHTML=`<div class="say">${t}</div>${btn?`<div class="row"><button data-l>${btn}</button></div>`:''}`;panel()};
+ const next=async(t,btn='Next')=>{await wait(0);tell(t,btn);await new Promise(f=>lessonTap=x=>{if(x.closest('[data-l]')){SFX.tap();f()}});lessonTap=null};
+ // wait for a tap on one glowing thing; tapping any other card reads it out
+ const tap=async(sel,t)=>{await wait(0);tell(t);const el=()=>document.querySelectorAll(sel);el().forEach(x=>x.classList.add('hint'));
+  const hit=await new Promise(f=>lessonTap=x=>{const h=x.closest(sel);if(h){SFX.tap();return f(h)}const c=x.closest('#hand .card');if(c){const k=me.hand.find(k=>k.id==c.dataset.id);say(`${C[k.t].n}: ${about(k.t)}`)}});
+  lessonTap=null;el().forEach(x=>x.classList.remove('hint'));return hit};
+ const cardSel=n=>`#hand .card[aria-label="${C[n].n}"]`;
+ const play=async(t,text,then)=>{await tap(cardSel(t),text);sel=me.hand.filter(c=>c.t===t).slice(0,1);hand();await next(then,'Play it');sel=[];const c=me.hand.find(c=>c.t===t);me.hand.splice(me.hand.indexOf(c),1);g.discard.push(c);return c};
+ const drawn=async c=>{g.deck.length--;await(c.t==='puff'?UI.puffer(me,c):(me.hand.push(c),UI.drew(me,c)))};
+ const save=async()=>{const c=me.hand.find(c=>c.t==='calm')||me.hand.find(c=>c.t==='angel');me.hand.splice(me.hand.indexOf(c),1);if(c.t==='angel'){g.mat=true;g.angel=null}else g.discard.push(c);await UI.saved(me,c)};
+
+ // 1. drawing
+ deal('calm','star');
+ await next('This deck hides exploding Puffers. Draw one and you’re out. The last player left wins.');
+ await tap('#deck','Every turn ends by drawing a card. Tap the deck.');
+ tell('Turning it over…');await drawn(mk('pearl'));
+ await next('Safe! That’s a whole turn: draw a card and hope.');
+ // 2. the lifesaver
+ await tap('#deck','Now see what happens when it goes wrong. Tap the deck.');
+ g.puffs--;tell('Uh oh…');await drawn(mk('puff'));tell('Saved!');await save();
+ tell('Now hide the Puffer for someone else.');await You.place();g.deck.length++;g.puffs++;await UI.hid(me);
+ await next('Bubble Bath is your one lifesaver. Everyone starts with one, so look after it.');
+ // 3. not drawing
+ deal('wave','calm');
+ let c=await play('wave','Your other cards help you avoid drawing. Tap Big Wave.','Big Wave means you don’t draw, and the next player takes 2 turns.');
+ fly($('hand'),$('disc'),card('wave'),1.2);g.cur=1;g.owed=2;await UI.waved(me,otis,2);
+ await next('You skipped the danger, and Otis has to draw twice. That’s the trick of the game.');
+ // 4. stealing
+ deal('star','star','pearl');
+ await tap(cardSel('star'),'Treasure does nothing alone, but two that match can steal. Tap a Starfish.');
+ sel=me.hand.filter(k=>k.t==='star');hand();await next('Both Starfish are picked. Use them to steal a card from Otis.','Steal');
+ me.hand=me.hand.filter(k=>k.t!=='star');g.discard.push(mk('star'),mk('star'));sel=[];paint();tell('Pick any card. You can’t see what it is.');
+ await You.pluck(otis,Array(6).fill(false));otis.hand.pop();c=mk('calm');me.hand.push(c);await UI.moved({p:me,k:'pair'},otis,c);
+ await next('You stole his Bubble Bath. Now he has nothing to save him.');
+ // 5. blocking
+ deal('nope','calm');g.cur=1;paint();
+ fly(seat(otis),$('disc'),card('gift'),1.2);g.discard.push(mk('gift'));await wait(350);paint();say('Otis plays Pretty Please on you.');
+ await tap(cardSel('nope'),'Otis wants one of your cards. Your Nuh-uh is glowing, so you can stop him. Tap it.');
+ c=me.hand.shift();g.discard.push(c);tell('Blocked!');await UI.noped(me,{p:otis,k:'gift',cards:[mk('gift')]},true,c);
+ await next('In a real game it glows for about 3 seconds. Tap it to block, or ignore it and play goes on.');
+ // 6. good against evil
+ deal('duel','calm');
+ await tap('#mat','These two are good and evil. The Sea Angel is the best card in the game. The Sea Devil makes you explode. Tap them.');
+ await play('duel','A Showdown is how you fight over them. Tap Showdown.','You’ll hide one card for you and one for Otis. He has to guess which is which.');
+ g.mat=false;paint();tell('Good against evil');
+ const kept=await You.hide(otis);await UI.faceoff(me,otis);await wait(900);
+ // Otis always guesses wrong here, so the lesson ends with the Sea Angel
+ me.hand.push(mk('angel'));g.angel=0;await UI.flipped(me,otis,true,kept==='devil');
+ await next(kept==='devil'?'You kept evil, and Otis swapped for it. Good bluff! The Sea Angel is yours, and he needs a Bubble Bath or he’s out.':'You kept good, and Otis didn’t swap. The Sea Angel is yours, and he needs a Bubble Bath or he’s out.');
+ // 7. using her
+ deal('star');me.hand.push(mk('angel'));paint();
+ await tap('#deck','The Sea Angel can be almost any card, even a lifesaver. You have no Bubble Bath. Tap the deck.');
+ g.puffs--;tell('Uh oh…');await drawn(mk('puff'));tell('She saved you!');await save();
+ await next('That’s the game: don’t draw a Puffer, and make everyone else draw instead.','Finish');
+ const x=await ask(`<h2 style="font-size:40px;color:var(--sun)">You’ve got it!</h2><div class="hero" style="width:190px">${svg(ART.angel)}</div><div class="stack2"><button class="red" data-v="go">Practice game</button><button class="alt" data-v="">Home</button></div>`);
+ resetTable();if(x){rivals=2;solo()}else leave();
+}
+
 // ---------- Front door ----------
 const oops=t=>{resetTable();mode='solo';show(`<h2>${t}</h2><button data-home>Back</button>`);sheet.onclick=()=>home()};
 // ---------- Pick an emoji: tap one, or the plus for any emoji on your keyboard ----------
@@ -3077,7 +3151,7 @@ function home(){
  const hero=`<h1>Puffer Panic</h1><div class="hero" style="width:min(60vw,30vh,240px)">${svg(ART.puff)}</div>`;
  const name=()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();return false}store.set('pp-name',clean(n));return true};
  const nameBox=()=>`<input type="text" id="nm" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${store.get('pp-name')?clean(store.get('pp-name')):''}">`;
- const main=()=>{show(`${hero}<div class="stack2">${old&&Date.now()-old.at<3*36e5?`<button data-g="resume">Resume room ${clean2(old.code)}</button>`:''}<button class="red" data-g="host">Start a room</button><button data-g="join">Join a room</button><button class="alt" data-g="solo">Practice alone</button></div>`)};
+ const main=()=>{show(`${hero}<div class="stack2">${old&&Date.now()-old.at<3*36e5?`<button data-g="resume">Resume room ${clean2(old.code)}</button>`:''}<button data-g="learn">Teach me</button><button class="red" data-g="host">Start a room</button><button data-g="join">Join a room</button><button class="alt" data-g="solo">Practice alone</button></div>`)};
  const form=(k,c='')=>{show(`<h1 style="font-size:40px">Puffer Panic</h1>${picker()}<div class="stack2">${nameBox()}${k==='join'?`<input type="text" class="code" id="cd" maxlength="4" placeholder="Code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${c}">`:''}<button class="red" data-g="${k}2">${k==='join'?'Join':'Open room'}</button><button class="alt" data-g="main">Back</button></div>`);wirePicker()};
  const alone=()=>show(`${hero}<h2 style="font-size:22px">How many rivals?</h2><div class="row pick">${[1,2,3,4].map(n=>`<button data-n="${n}" class="${n===rivals?'':'off'}">${n}</button>`).join('')}</div><button data-g="solo2" style="font-size:26px;min-width:200px;min-height:62px" class="red">Play</button><button class="alt" data-g="main">Back</button>`);
  const was=store.get('pp-in2');
@@ -3086,7 +3160,7 @@ function home(){
  homeSeen=true;hash?form('join',hash):main();
  sheet.onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.tap();if(pickTap(b))return;const k=b.dataset.g;
   if(b.dataset.n){rivals=+b.dataset.n;alone()}
-  else if(k==='main')main();else if(k==='host'||k==='join')form(k);else if(k==='solo')alone();else if(k==='solo2')solo();
+  else if(k==='main')main();else if(k==='host'||k==='join')form(k);else if(k==='learn')learn();else if(k==='solo')alone();else if(k==='solo2')solo();
   else if(k==='resume'){sheet.hidden=true;resumeRoom(old)}
   else if(k==='host2'){if(name())hostRoom()}
   else if(k==='join2'){const c=$('cd').value.trim().toUpperCase();if(!name())return;if(!/^[A-Z]{4}$/.test(c)){$('cd').focus();return}joinRoom(c)}};
